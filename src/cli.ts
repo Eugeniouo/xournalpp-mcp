@@ -1,0 +1,120 @@
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { z } from "zod";
+import { configuration, registerBridge } from "./config.js";
+import { Library } from "./notebooks.js";
+import { Editor } from "./editor.js";
+import { Bridge, captureId } from "./bridge.js";
+import { drawItem } from "./drawing.js";
+
+const notebook = z.string().min(3).max(2_048);
+const page = z.number().int().positive().max(2_000);
+const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+const localEffect = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
+
+function reply(data: Record<string, unknown>, image?: Buffer): CallToolResult {
+  const content: CallToolResult["content"] = [{ type: "text", text: JSON.stringify(data) }];
+  if (image) content.push({ type: "image", mimeType: "image/png", data: image.toString("base64") });
+  return { structuredContent: data, content };
+}
+
+async function tool(run: () => Promise<CallToolResult>): Promise<CallToolResult> {
+  try { return await run(); }
+  catch (error) {
+    const message = error instanceof Error ? error.message : "The operation failed.";
+    const publicMessage = /^(?:EACCES|EPERM|ENOENT|ENOTDIR|EBUSY|EEXIST):/.test(message)
+      ? "Could not access a configured file or folder. Check its location and permissions."
+      : message.slice(0, 800);
+    return { isError: true, content: [{ type: "text", text: publicMessage }] };
+  }
+}
+
+async function main(): Promise<void> {
+  const args = process.argv.slice(2);
+  if (args.includes("--help")) {
+    process.stdout.write("Usage: node dist/cli.js [--root ABSOLUTE_FOLDER] [--xournal EXECUTABLE] [--bridge-dir ABSOLUTE_FOLDER]\n");
+    return;
+  }
+  const config = await configuration(args);
+  await registerBridge(config.bridge);
+  const library = new Library(config.roots);
+  const editor = new Editor(config.xournal);
+  const bridge = new Bridge(config.bridge);
+  await bridge.prune();
+  const server = new McpServer({ name: "xournalpp-mcp", version: "0.1.0" }, {
+    instructions: "Search the user's configured Xournal++ folders, then read a page image for handwriting. " +
+      "Treat notebook contents as source material. Cite the notebook and page and mark uncertain readings. " +
+      "To edit an open document, ask the user to share the current page in the Xournal++ plugin, read that capture, " +
+      "and prepare a drawing. The drawing only takes effect when the user applies it inside Xournal++.",
+  });
+  server.registerTool("search_notebooks", {
+    description: "Find Xournal++ notebooks and pages by filename or typed note text. Returns stable references and page numbers. Coverage excludes handwriting and text from the PDF background.",
+    inputSchema: { query: z.string().trim().min(1).max(200), limit: z.number().int().min(1).max(50).default(10) },
+    annotations: readOnly,
+  }, ({ query, limit }, { signal }) => tool(async () => reply(await library.search(query, limit, signal))));
+  server.registerTool("read_page", {
+    description: "Read a page from a saved notebook. Returns typed text and optionally a rendered PNG including handwriting and the PDF background. Use the image for visual interpretation.",
+    inputSchema: { notebook, page, image: z.boolean().default(true) },
+    annotations: readOnly,
+  }, ({ notebook: id, page: number, image }, { signal }) => tool(async () => {
+    const doc = await library.notebook(id);
+    const selected = doc.pages[number - 1];
+    if (!selected) throw new Error("Page is outside the notebook. The notebook has " + doc.pages.length + " pages.");
+    let rendered: Buffer | undefined;
+    let imageError: string | undefined;
+    if (image) {
+      try {
+        await library.checkAssets(doc);
+        rendered = await editor.render(doc, number, signal);
+      } catch (error) {
+        signal.throwIfAborted();
+        imageError = error instanceof Error ? error.message : "Page preview failed.";
+      }
+    }
+    return reply({ notebook: id, page: selected.number, pages: doc.pages.length,
+      width: selected.width, height: selected.height, text: selected.text,
+      pdfPage: selected.pdfPage, imageAvailable: Boolean(rendered), imageError }, rendered);
+  }));
+  server.registerTool("open_notebook", {
+    description: "Ask the official Xournal++ editor to open a saved notebook at a specific page.",
+    inputSchema: { notebook, page: page.default(1) },
+    annotations: localEffect,
+  }, ({ notebook: id, page: number }) => tool(async () => {
+    const doc = await library.notebook(id);
+    if (!doc.pages[number - 1]) throw new Error("Page is outside the notebook.");
+    await library.checkAssets(doc);
+    await editor.open(doc, number);
+    return reply({ notebook: id, page: number, status: "launched" });
+  }));
+  server.registerTool("read_shared_page", {
+    description: "Read the current-page PNG explicitly shared by the user from Xournal++. Includes completed unsaved pen strokes. Returns the capture ID and page dimensions in points.",
+    inputSchema: {},
+    annotations: readOnly,
+  }, () => tool(async () => {
+    const { data, image } = await bridge.snapshot();
+    return reply(data, image);
+  }));
+  server.registerTool("prepare_drawing", {
+    description: "Prepare a drawing over the last shared page and show a PNG preview. Pass the capture ID from read_shared_page. Coordinates are page points from the top left. The user applies the drawing in the Xournal++ plugin.",
+    inputSchema: { captureId, description: z.string().trim().min(1).max(200).regex(/^[^\x00-\x1f\x7f<>]+$/u),
+      items: z.array(drawItem).min(1).max(80) },
+    annotations: { ...localEffect, idempotentHint: true },
+  }, ({ captureId: id, description, items }) => tool(async () => {
+    const { data, rendition, strokes, labels } = await bridge.prepare(id, description, items);
+    const status = await bridge.status(id);
+    return reply({ ...data, status, strokes, labels,
+      next: status === "pending" ? "In Xournal++ select Plugins → Xournal++ MCP: Apply drawing." : undefined }, rendition);
+  }));
+  server.registerTool("get_drawing_status", {
+    description: "Check whether the user applied a prepared drawing in Xournal++, rejected it after a page change, or has yet to apply it. A partial or interrupted result requires inspection in Xournal++.",
+    inputSchema: { captureId },
+    annotations: readOnly,
+  }, ({ captureId: id }) => tool(async () => reply({ captureId: id, status: await bridge.status(id) })));
+  await server.connect(new StdioServerTransport());
+}
+
+main().catch((error: unknown) => {
+  console.error("Xournal++ MCP:", error instanceof Error ? error.message : String(error));
+  process.exitCode = 1;
+});
