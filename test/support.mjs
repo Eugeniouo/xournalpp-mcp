@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
@@ -21,5 +21,5 @@ export function notebook(filename, pages) { return writeFile(filename, gzipSync(
 export async function fixture(t) {
   const home = await mkdtemp(join(tmpdir(), "xopp-mcp-test-"));
   t.after(() => rm(home, { recursive: true, force: true }));
-  return home;
+  return await realpath(home);
 }
