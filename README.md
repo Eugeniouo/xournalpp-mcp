@@ -10,7 +10,7 @@ Create editable notebooks, read handwritten pages, and add drawings or full page
 
 Full-page insertion is available from this checkout. Build the server with `npm ci` and `npm run build`, and install the matching Lua plugin with `scripts/install-plugin.ps1`.
 
-## Energy · editable example
+## Editable example
 
 [<img src="docs/images/energy.png" alt="Editable Energy notes with handwritten headings, mint accents, and cell diagrams" width="460">](docs/images/energy.png)
 
