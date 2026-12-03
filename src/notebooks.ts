@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { open, readdir, realpath, stat } from "node:fs/promises";
 import { basename, dirname, extname, isAbsolute, join, relative, resolve } from "node:path";
 import { promisify } from "node:util";
@@ -17,7 +16,7 @@ const MAX_TEXT = 1_000_000;
 
 type Asset = { kind: "pdf" | "pixmap"; domain: string; filename: string };
 type Page = { number: number; width: number; height: number; text: string; pdfPage?: number };
-export type Notebook = { file: string; reference: string; revision: string; pages: Page[]; assets: Asset[] };
+export type Notebook = { file: string; reference: string; xml: string; pages: Page[]; assets: Asset[] };
 type Entry = { file: string; reference: string };
 type SearchResult = { notebook: string; page?: number; excerpt?: string; match: "filename" | "typed_text" };
 
@@ -34,7 +33,7 @@ export async function decodeNotebook(file: string, reference: string): Promise<N
   if (source[0] !== 0x1f || source[1] !== 0x8b) {
     throw new Error("Unsupported notebook container. Save the notebook as a standard gzip .xopp.");
   }
-  const xml = await decompress(source, { maxOutputLength: MAX_XML });
+  const xml = new TextDecoder("utf-8", { fatal: true }).decode(await decompress(source, { maxOutputLength: MAX_XML }));
   const pages: Page[] = [];
   const assets: Asset[] = [];
   const state: string[] = [];
@@ -54,6 +53,13 @@ export async function decodeNotebook(file: string, reference: string): Promise<N
     }
     if (name === "background" && parent === "page" && page) {
       const kind = attributes.type;
+      if (kind === "pixmap" && attributes.domain === "clone") {
+        const target = Number(attributes.filename);
+        if (!attributes.filename || !/^\d+$/.test(attributes.filename) ||
+            !Number.isSafeInteger(target) || target >= page.number) {
+          throw new Error("Notebook contains an invalid cloned background.");
+        }
+      }
       if (kind === "pdf" && attributes.pageno) {
         const n = Number(attributes.pageno);
         if (Number.isSafeInteger(n) && n > 0) page.pdfPage = n;
@@ -80,9 +86,9 @@ export async function decodeNotebook(file: string, reference: string): Promise<N
     }
     state.pop();
   });
-  parser.write(new TextDecoder("utf-8", { fatal: true }).decode(xml)).close();
+  parser.write(xml).close();
   if (root !== "xournal" || pages.length === 0) throw new Error("The file contains no Xournal++ pages.");
-  return { file, reference, revision: createHash("sha256").update(source).digest("hex"), pages, assets };
+  return { file, reference, xml, pages, assets };
 }
 
 export class Library {
@@ -106,7 +112,8 @@ export class Library {
     return decodeNotebook(entry.file, entry.reference);
   }
 
-  async checkAssets(notebook: Notebook): Promise<void> {
+  async backgroundFiles(notebook: Notebook): Promise<Array<Asset & { path: string }>> {
+    const files: Array<Asset & { path: string }> = [];
     for (const asset of notebook.assets) {
       if (asset.kind === "pixmap" && asset.domain === "clone" && /^\d+$/.test(asset.filename)) continue;
       let candidate: string;
@@ -114,12 +121,14 @@ export class Library {
         if (/^[a-z]+:\/\//i.test(asset.filename)) throw new Error("Remote notebook assets are unsupported.");
         candidate = resolve(dirname(notebook.file), asset.filename);
       } else if (asset.domain === "attach" && asset.kind === "pdf" && asset.filename === "bg.pdf") {
-        const stem = notebook.file.replace(/\.(?:xopp|xoj)$/i, "");
-        candidate = stem + ".xopp.bg.pdf";
+        candidate = notebook.file + "." + asset.filename;
       } else if (asset.domain === "attach" && asset.kind === "pixmap" && /^bg_\d+\.png$/.test(asset.filename)) {
         candidate = notebook.file + "." + asset.filename;
       } else {
         throw new Error("Notebook uses an unsupported background reference.");
+      }
+      if (!this.roots.some((root) => inside(root, candidate))) {
+        throw new Error("A notebook background is outside the configured folders.");
       }
       const checked = await realpath(candidate).catch(() => undefined);
       if (!checked) throw new Error("A notebook background is missing. Restore its linked asset.");
@@ -133,7 +142,9 @@ export class Library {
           throw new Error("A notebook background exceeds the supported file limit.");
         }
       } finally { await descriptor.close(); }
+      files.push({ ...asset, path: checked });
     }
+    return files;
   }
 
   async search(query: string, limit: number, signal?: AbortSignal) {

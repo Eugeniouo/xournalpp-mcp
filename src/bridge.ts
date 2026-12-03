@@ -34,7 +34,7 @@ async function optionalText(file: string, size: number): Promise<string | undefi
 export class Bridge {
   constructor(readonly path: string) {}
 
-  private async current(): Promise<string> {
+  private async current(): Promise<string | undefined> {
     const filename = join(this.path, "snapshot.ready");
     try {
       const file = await open(filename, "r");
@@ -49,17 +49,29 @@ export class Bridge {
     } catch (error) {
       if (!missing(error)) throw error;
     }
-    throw new Error("In Xournal++ choose Plugins → Xournal++ MCP: Share current page, then retry.");
+  }
+
+  private async captureInfo(id: string) {
+    try { return await stat(join(this.path, id + ".capture")); }
+    catch (error) { if (!missing(error)) throw error; }
+  }
+
+  private async requireFreshCapture(id: string): Promise<void> {
+    if (await this.current() !== id) {
+      throw new Error("A different page was shared. Read the latest capture and prepare again.");
+    }
+    const info = await this.captureInfo(id);
+    if (!info?.isFile() || Date.now() - info.mtimeMs > CAPTURE_AGE) {
+      throw new Error("The shared page expired. Share the page again in Xournal++.");
+    }
   }
 
   async snapshot(requested?: string): Promise<{ data: Snapshot; image: Buffer }> {
     const id = await this.current();
+    if (!id) throw new Error("In Xournal++ choose Plugins → Xournal++ MCP: Share current page, then retry.");
     if (requested && id !== requested) throw new Error("A different page was shared. Read the latest capture and prepare again.");
+    await this.requireFreshCapture(id);
     const filename = join(this.path, id + ".capture");
-    const info = await stat(filename).catch(() => undefined);
-    if (!info || Date.now() - info.mtimeMs > CAPTURE_AGE) {
-      throw new Error("The shared page expired. Share the page again in Xournal++.");
-    }
     const fields = utf8.decode(await readBounded(filename, 8_192)).trimEnd().split("\t");
     const [version, captured, page, width, height, saved, hexName] = fields;
     if (version !== "1" || captured !== id || fields.length !== 7 ||
@@ -71,7 +83,7 @@ export class Bridge {
       notebook: utf8.decode(Buffer.from(hexName, "hex")), saved: saved === "1",
     });
     const image = await readPng(join(this.path, id + ".png"));
-    if (await this.current() !== id) throw new Error("Shared page changed while it was being read. Retry.");
+    await this.requireFreshCapture(id);
     return { data, image };
   }
 
@@ -100,7 +112,7 @@ export class Bridge {
     const temporary = join(this.path, randomUUID() + ".tmp");
     try {
       await writeFile(temporary, records, { flag: "wx", mode: 0o600 });
-      if (await this.current() !== id) throw new Error("Shared page changed before the drawing was prepared.");
+      await this.requireFreshCapture(id);
       try { await link(temporary, output); }
       catch (error) {
         if (!(error instanceof Error && "code" in error && error.code === "EEXIST")) throw error;
@@ -125,11 +137,16 @@ export class Bridge {
       }
       return status;
     }
+    const info = await this.captureInfo(id);
+    const latest = await this.current();
+    if (!info?.isFile()) return latest === id ? "expired" : "unknown";
+    if (Date.now() - info.mtimeMs > CAPTURE_AGE) return "expired";
+    if (latest !== id) return "superseded";
     return await optionalText(join(this.path, id + ".draft"), DRAFT_LIMIT) ? "pending" : "not_prepared";
   }
 
   async prune(): Promise<void> {
-    const latest = await this.current().catch(() => undefined);
+    const latest = await this.current();
     for (const entry of await readdir(this.path, { withFileTypes: true })) {
       if (!entry.isFile()) continue;
       const index = entry.name.indexOf(".");

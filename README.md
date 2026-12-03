@@ -8,7 +8,9 @@ Search your notebooks from an AI chat, read a handwritten page, and turn a propo
 
 > Find my Kirchhoff notes, read the first page, and prepare a diagram showing the current direction.
 
-**Early Windows pilot.** Works with a local MCP server. Xournal++ owns the document and asks you to confirm edits.
+**Windows x64 pilot for Xournal++ 1.3.8.** The MCP server runs locally. Confirm drawings on the open page in Xournal++.
+
+[Download the Windows ZIP or Claude Desktop bundle](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.1.0)
 
 ## Quick start on Windows
 
@@ -37,6 +39,10 @@ Install the Windows `.mcpb` from [Releases](https://github.com/Eugeniouo/xournal
 
 If your Claude Desktop build or workspace disallows custom bundles, use its local MCP JSON configuration where enabled. Set the command to your installed `node` executable and use the same argument array shown for Codex.
 
+## Try it with the sample
+
+Use the release's `examples` folder as the notebook root. In chat, ask to find **Kirchhoff**, open the result on page 1, and explain what is written there. In Xournal++, share that page. Then ask for a small labeled arrow and apply the preview inside Xournal++.
+
 ## What the pilot supports
 
 | You want to | Available behavior |
@@ -56,7 +62,20 @@ This image is an export from Xournal++ after applying a pilot drawing to the syn
 
 ## Compatibility
 
-The pilot release targets Windows x64 and Xournal++ 1.3.8. Native Windows checks cover page rendering, adding editable strokes and labels, Undo, and rejection after switching pages. The MCP transport is tested with the official SDK. See the [verification notes](docs/verification.md) for the status of client and macOS testing.
+| Surface | Verification |
+| --- | --- |
+| Xournal++ 1.3.8 on Windows x64 | Native rendering, capture of unsaved ink, editable drawing, save, Undo, and rejection after switching pages. |
+| Codex | The local app server discovered all six tools. The protocol test exercised the workflow through the MCP SDK. |
+| Claude Desktop | The Windows MCPB manifest was validated. The server inside the extracted bundle passed a protocol smoke test. Interactive verification remains open. |
+| macOS and Linux | The server test suite runs in CI. Testing the installed editor and packaging other platforms remain open. |
+
+See [verification notes](docs/verification.md) for the exact test procedure.
+
+## Troubleshooting
+
+- **The assistant cannot find my notebook.** Check that its folder is configured as a root and the file is a standard gzip `.xopp`. Search looks at filenames and typed text. Ask to read a page image to interpret handwriting.
+- **The page has text but no preview.** Check the Xournal++ executable path and any PDF or image background. Add the background folder to the allowed roots when you want to expose it.
+- **The drawing can no longer be applied.** Share the intended page again if it changed, another page was shared, or more than 15 minutes have passed.
 
 ## Development
 
