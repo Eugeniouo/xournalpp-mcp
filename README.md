@@ -16,6 +16,10 @@ Full-page insertion is available from this checkout. Build the server with `npm 
 
 The page has 1,230 native pen strokes across five named layers. The lettering traces a photographed reference, so close zoom reveals the contours recovered from the photo. [Open the .xopp example](examples/energy.xopp) · [More examples and prompts](examples/README.md)
 
+## Studio del grembo
+
+[<img src="docs/images/studio-del-grembo.jpg" alt="An anatomical study after Leonardo da Vinci with a curled fetus, sepia hatching and mirrored Italian notes" width="460">](docs/images/studio-del-grembo.jpg)
+
 ## Install on Windows
 
 1. Install [Xournal++ 1.3.8](https://github.com/xournalpp/xournalpp/releases/tag/v1.3.8) and [Node.js 22.13 or newer](https://nodejs.org/en/download). Extract the Windows ZIP from the release.
