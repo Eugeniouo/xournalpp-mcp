@@ -4,8 +4,10 @@ import { join } from "node:path";
 import { z } from "zod";
 import { drawing, encodeField, preview } from "./drawing.js";
 import type { Item } from "./drawing.js";
+import type { NativePage } from "./authoring.js";
 import { readPng } from "./editor.js";
 import { readBounded } from "./files.js";
+import { MAX_PAGE_DRAFT_BYTES, serializeInsertion } from "./insert-page.js";
 
 const idPattern = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
 export const captureId = z.string().regex(idPattern);
@@ -19,6 +21,7 @@ const Snapshot = z.strictObject({
   width: z.number().min(8).max(100_000),
   height: z.number().min(8).max(100_000),
   saved: z.boolean(),
+  insertPageAvailable: z.boolean(),
 });
 type Snapshot = z.infer<typeof Snapshot>;
 
@@ -74,13 +77,14 @@ export class Bridge {
     const filename = join(this.path, id + ".capture");
     const fields = utf8.decode(await readBounded(filename, 8_192)).trimEnd().split("\t");
     const [version, captured, page, width, height, saved, hexName] = fields;
-    if (version !== "1" || captured !== id || fields.length !== 7 ||
+    if ((version !== "1" && version !== "2") || captured !== id || fields.length !== 7 ||
         !hexName || !/^(?:[0-9a-f]{2})+$/.test(hexName) || (saved !== "0" && saved !== "1")) {
       throw new Error("Cannot read the shared page. Update the Xournal++ plugin and share again.");
     }
     const data = Snapshot.parse({
       captureId: id, page: Number(page), width: Number(width), height: Number(height),
       notebook: utf8.decode(Buffer.from(hexName, "hex")), saved: saved === "1",
+      insertPageAvailable: version === "2",
     });
     const image = await readPng(join(this.path, id + ".png"));
     await this.requireFreshCapture(id);
@@ -89,11 +93,7 @@ export class Bridge {
 
   async prepare(id: string, description: string, items: Item[]) {
     const { data, image } = await this.snapshot(id);
-    if (!data.saved) throw new Error("Save the notebook in Xournal++ and share the page again before applying a drawing.");
-    const state = await this.status(id);
-    if (state !== "not_prepared" && state !== "pending") {
-      throw new Error("This capture already has a completed or interrupted edit. Share the page again.");
-    }
+    await this.requirePending(id);
     const normalized = drawing(items, data.width, data.height);
     const rendition = preview(image, data.width, data.height, normalized);
     const field = (value: number) => String(value);
@@ -108,22 +108,48 @@ export class Bridge {
         field(label.at[0]), field(label.at[1]), encodeField(label.text),
       ].join("\t")),
     ].join("\n") + "\n";
+    await this.publish(id, records, DRAFT_LIMIT);
+    return { data, rendition, strokes: normalized.strokes.length, labels: normalized.labels.length };
+  }
+
+  async prepareInsertion(
+    id: string, description: string, page: NativePage, render: () => Promise<Buffer>, signal?: AbortSignal,
+  ) {
+    const { data } = await this.snapshot(id);
+    if (!data.insertPageAvailable) throw new Error("Update the Xournal++ plugin and share the page again to prepare an insertion.");
+    await this.requirePending(id);
+    const { draft, strokes, labels } = serializeInsertion(id, description, page);
+    const rendition = await render();
+    signal?.throwIfAborted();
+    await this.publish(id, draft, MAX_PAGE_DRAFT_BYTES);
+    return { data, rendition, strokes, labels };
+  }
+
+  private async requirePending(id: string) {
+    const state = await this.status(id);
+    if (state !== "not_prepared" && state !== "pending") {
+      throw new Error("This capture is no longer available for a draft. Share the page again.");
+    }
+  }
+
+  private async publish(id: string, records: string, limit: number) {
+    if (Buffer.byteLength(records) > limit) throw new Error("The draft exceeds the exchange size limit.");
     const output = join(this.path, id + ".draft");
     const temporary = join(this.path, randomUUID() + ".tmp");
     try {
       await writeFile(temporary, records, { flag: "wx", mode: 0o600 });
       await this.requireFreshCapture(id);
+      await this.requirePending(id);
       try { await link(temporary, output); }
       catch (error) {
         if (!(error instanceof Error && "code" in error && error.code === "EEXIST")) throw error;
-        if (await optionalText(output, DRAFT_LIMIT) !== records) {
-          throw new Error("This capture already has another drawing. Share the page again to prepare a replacement.");
+        if (await optionalText(output, MAX_PAGE_DRAFT_BYTES) !== records) {
+          throw new Error("This capture already has another draft. Share the page again to prepare a replacement.");
         }
       }
     } finally {
       await unlink(temporary).catch((error: unknown) => { if (!missing(error)) throw error; });
     }
-    return { data, rendition, strokes: normalized.strokes.length, labels: normalized.labels.length };
   }
 
   async status(id: string): Promise<string> {
@@ -142,7 +168,11 @@ export class Bridge {
     if (!info?.isFile()) return latest === id ? "expired" : "unknown";
     if (Date.now() - info.mtimeMs > CAPTURE_AGE) return "expired";
     if (latest !== id) return "superseded";
-    return await optionalText(join(this.path, id + ".draft"), DRAFT_LIMIT) ? "pending" : "not_prepared";
+    const draft = await stat(join(this.path, id + ".draft")).catch((error: unknown) => {
+      if (!missing(error)) throw error;
+    });
+    if (draft && (!draft.isFile() || draft.size > MAX_PAGE_DRAFT_BYTES || draft.size === 0)) throw new Error("Invalid draft file.");
+    return draft ? "pending" : "not_prepared";
   }
 
   async prune(): Promise<void> {

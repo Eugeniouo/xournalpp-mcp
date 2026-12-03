@@ -4,18 +4,17 @@
 [![Windows pilot](https://img.shields.io/github/v/release/Eugeniouo/xournalpp-mcp?include_prereleases&label=pilot)](https://github.com/Eugeniouo/xournalpp-mcp/releases)
 [![MIT](https://img.shields.io/badge/license-MIT-163c68)](LICENSE)
 
-Create editable notebooks, read handwritten pages and apply drawings in the official [Xournal++](https://github.com/xournalpp/xournalpp) editor from an AI chat.
+Create editable notebooks, read handwritten pages, and add drawings or full pages in the official [Xournal++](https://github.com/xournalpp/xournalpp) editor from an AI chat.
 
 [Download the Windows ZIP or Claude Desktop bundle](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.2.0) · [Install](#install-on-windows) · [Reproduce the examples](examples/README.md)
 
-## Editable examples
+Full-page insertion is available from this checkout. Build the server with `npm ci` and `npm run build`, and install the matching Lua plugin with `scripts/install-plugin.ps1`.
 
-| Constrained extrema · multivariable calculus | Leaf anatomy · botany |
-| --- | --- |
-| [![Contour plot for a constrained optimization problem](docs/images/lagrange-multipliers-1.png)](docs/images/lagrange-multipliers-1.png) | [![Layered cross-section of a leaf, with a vascular bundle and stomatal pore](docs/images/leaf-anatomy-1.png)](docs/images/leaf-anatomy-1.png) |
-| [Download .xopp](https://raw.githubusercontent.com/Eugeniouo/xournalpp-mcp/main/examples/lagrange-multipliers.xopp) · [Page 2 preview](docs/images/lagrange-multipliers-2.png) | [Download .xopp](https://raw.githubusercontent.com/Eugeniouo/xournalpp-mcp/main/examples/leaf-anatomy.xopp) · [Page 2 preview](docs/images/leaf-anatomy-2.png) |
+## Energy · editable example
 
-Each notebook has two pages. The gallery script sends reproducible requests to the MCP server and exports every page through Xournal++. In the downloaded files, text and figures are native Xournal++ elements on named layers. [Source and sample prompts](examples/README.md)
+[<img src="docs/images/energy.png" alt="Editable Energy notes with handwritten headings, mint accents, and cell diagrams" width="460">](docs/images/energy.png)
+
+The page has 1,230 native pen strokes across five named layers. The lettering traces a photographed reference, so close zoom reveals the contours recovered from the photo. [Open the .xopp example](examples/energy.xopp) · [More examples and prompts](examples/README.md)
 
 ## Install on Windows
 
@@ -50,8 +49,11 @@ If your workspace uses a local MCP JSON configuration, set the command to your i
 | Create a notebook | `create_notebook` saves a new `.xopp` with editable text, strokes, filled polygons and named layers. It reports a conflict if a different file already uses the name. |
 | Find and read notes | Search filenames or typed note text. Read page images to interpret handwriting and PDF backgrounds. |
 | Edit an open page | Choose **Plugin → Xournal++ MCP: Share current page**. Ask the assistant for a drawing, then choose **Apply drawing** in Xournal++ to confirm the named page and layer. Use the editor's Undo to remove the inserted batches. |
+| Insert a full page | Share a page in the target notebook. Ask for a new page or import a vector example with `prepare_insert_page`. Review the PNG, then choose **Plugin → Xournal++ MCP: Insert prepared page** and confirm. The page goes immediately after the shared page. |
 
-Try searching the example folder for **Kirchhoff** and ask the assistant to show page 1. For a new notebook, ask for a two-page explanation with a labeled figure and an explicit filename.
+Try asking “Insert page 1 of `energy.xopp` after the page I shared.” The source notebook must be inside a configured root. Preparing a preview also works with an untitled notebook. To apply it, save the notebook, share it again, and request the draft for the new capture.
+
+Page insertion supports 24 content layers, 6,000 elements and 200,000 stroke points within a 4 MiB draft. Imported pages support plain solid paper, solid pen strokes with fills or pressure data, and positioned text. The editor adds a bottom layer for the paper color. Page and layer changes have separate native Undo steps.
 
 The pilot reads standard gzip `.xopp` files. The assistant receives the pages it requests. Its model provider can process those pages in the cloud when your client uses a cloud model.
 
@@ -59,7 +61,7 @@ The pilot reads standard gzip `.xopp` files. The assistant receives the pages it
 
 | Surface | Verification |
 | --- | --- |
-| Xournal++ 1.3.8 on Windows x64 | Native page previews, capture of unsaved ink, editable live drawing, Undo and stale-page rejection. The gallery notebooks were created over MCP and all four pages rendered in Xournal++. |
+| Xournal++ 1.3.8 on Windows x64 | Native page previews, capture of unsaved ink, editable live drawing, Undo and stale-page rejection. The Energy preview was exported by the editor. |
 | Codex | Tool discovery verified through the local app server. |
 | Claude Desktop | The Windows MCPB manifest and the server extracted from the bundle are tested. Interactive verification remains open. |
 | macOS and Linux | Server tests run in CI. The installable pilot targets Windows x64. |
@@ -71,6 +73,8 @@ See [verification notes](docs/verification.md) for the editor test and known red
 - **Search missed a handwritten word.** Search covers filenames and typed text. Open a page image for handwriting.
 - **Text is available but the preview fails.** Check the executable path and linked PDF or image. Configure its folder as an allowed root if you want to include that background.
 - **A drawing expired or the page changed.** Share the intended page again, then ask for a new preview.
+- **Write tools are missing in Codex.** Check the server with `codex mcp get xournalpp`. From the project checkout, build it and run `node scripts/check-codex-tools.mjs` to inspect a fresh Codex app-server catalog. If the tools are present there, check client tool filters or workspace policy and reconnect the MCP server in a fresh session. The tools are correctly advertised as writes. [Codex MCP settings](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)
+- **The server asks for a newer editor plugin.** Update the Lua plugin, restart Xournal++, and share again. Existing plugin versions can still apply drawing drafts.
 
 ## Development
 

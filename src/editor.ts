@@ -1,5 +1,5 @@
 import { execFile, spawn } from "node:child_process";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join } from "node:path";
 import { promisify } from "node:util";
@@ -26,17 +26,18 @@ export class Editor {
   private rendering = false;
   constructor(readonly binary: string, readonly library: Library) {}
 
-  async render(notebook: Notebook, page: number, signal?: AbortSignal): Promise<Buffer> {
+  private async renderWith(
+    page: number, dimensions: { width: number; height: number },
+    stage: (directory: string) => Promise<string>, signal?: AbortSignal,
+  ): Promise<Buffer> {
     if (this.rendering) throw new Error("Another page is rendering. Retry when it finishes.");
     this.rendering = true;
     let directory: string | undefined;
     try {
       directory = await mkdtemp(join(tmpdir(), "xournalpp-mcp-"));
-      const dimensions = notebook.pages[page - 1];
-      if (!dimensions) throw new Error("Page is outside the notebook.");
       const width = Math.min(1_600, Math.floor(2_200 * dimensions.width / dimensions.height));
       if (width < 32) throw new Error("The page aspect ratio is outside the preview range.");
-      const input = await stagePreview(this.library, notebook, directory, signal);
+      const input = await stage(directory);
       const output = join(directory, "page.png");
       try {
         await run(this.binary, [
@@ -56,6 +57,20 @@ export class Editor {
         this.rendering = false;
       }
     }
+  }
+
+  async render(notebook: Notebook, page: number, signal?: AbortSignal): Promise<Buffer> {
+    const dimensions = notebook.pages[page - 1];
+    if (!dimensions) throw new Error("Page is outside the notebook.");
+    return this.renderWith(page, dimensions, (directory) => stagePreview(this.library, notebook, directory, signal), signal);
+  }
+
+  async renderGenerated(data: Buffer, dimensions: { width: number; height: number }, signal?: AbortSignal): Promise<Buffer> {
+    return this.renderWith(1, dimensions, async (directory) => {
+      const input = join(directory, "page.xopp");
+      await writeFile(input, data, { signal });
+      return input;
+    }, signal);
   }
 
   async open(notebook: Notebook, page: number): Promise<void> {

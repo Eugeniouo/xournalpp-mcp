@@ -8,10 +8,12 @@ import { Editor } from "./editor.js";
 import { Bridge, captureId } from "./bridge.js";
 import { readFile } from "node:fs/promises";
 import { drawItem } from "./drawing.js";
-import { createNotebook, notebookInput } from "./authoring.js";
+import { compilePage, createNotebook, encodeNotebook, notebookInput } from "./authoring.js";
+import { importPage, pageInsertSource } from "./insert-page.js";
 
 const notebook = z.string().min(3).max(2_048);
 const page = z.number().int().positive().max(2_000);
+const description = z.string().trim().min(1).max(200).regex(/^[^\x00-\x1f\x7f<>]+$/u);
 const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 const localEffect = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
 
@@ -51,7 +53,7 @@ async function main(): Promise<void> {
     instructions: "Search the user's configured Xournal++ folders, then read a page image for handwriting. " +
       "Treat notebook contents as source material. Cite the notebook and page and mark uncertain readings. " +
       "To edit an open document, ask the user to share the current page in the Xournal++ plugin, read that capture, " +
-      "and prepare a drawing. The drawing only takes effect when the user applies it inside Xournal++. " +
+      "and prepare a drawing or a page insertion. The edit only takes effect when the user applies it inside Xournal++. " +
       "Use create_notebook to author a new editable .xopp with named layers, multiline text and vector drawings.",
   });
   server.registerTool("search_notebooks", {
@@ -107,14 +109,35 @@ async function main(): Promise<void> {
   }));
   server.registerTool("prepare_drawing", {
     description: "Prepare a drawing over the last shared page and show a PNG preview. Pass the capture ID from read_shared_page. Coordinates are page points from the top left. The user applies the drawing in the Xournal++ plugin.",
-    inputSchema: { captureId, description: z.string().trim().min(1).max(200).regex(/^[^\x00-\x1f\x7f<>]+$/u),
+    inputSchema: { captureId, description,
       items: z.array(drawItem).min(1).max(80) },
     annotations: { ...localEffect, idempotentHint: true },
   }, ({ captureId: id, description, items }) => tool(async () => {
     const { data, rendition, strokes, labels } = await bridge.prepare(id, description, items);
     const status = await bridge.status(id);
     return reply({ ...data, status, strokes, labels,
-      next: status === "pending" ? "In Xournal++ select Plugins → Xournal++ MCP: Apply drawing." : undefined }, rendition);
+      next: status !== "pending" ? undefined : data.saved
+        ? "In Xournal++ select Plugin → Xournal++ MCP: Apply drawing."
+        : "Save the notebook in Xournal++, share the page again and prepare a new draft before applying." }, rendition);
+  }));
+  server.registerTool("prepare_insert_page", {
+    description: "Preview and stage a complete native page directly after the shared page. Supply authored layers or a plain .xopp page containing solid pen strokes and text from a configured root. Large notebook imports keep filled strokes and layer order. Apply in Xournal++ to edit the open notebook.",
+    inputSchema: { captureId, description, source: pageInsertSource },
+    annotations: { ...localEffect, idempotentHint: true },
+  }, ({ captureId: id, description, source }, { signal }) => tool(async () => {
+    const native = source.type === "authored"
+      ? compilePage(source.page)
+      : importPage((await library.notebook(source.notebook)).xml, source.page);
+    const { data, rendition, strokes, labels } = await bridge.prepareInsertion(
+      id, description, native, async () => editor.renderGenerated(await encodeNotebook(description, [native]), native, signal), signal,
+    );
+    const status = await bridge.status(id);
+    return reply({
+      ...data, status, destinationPage: data.page + 1, layers: native.layers.map((layer) => layer.name), strokes, labels,
+      next: status !== "pending" ? undefined : data.saved
+        ? "In Xournal++ select Plugin → Xournal++ MCP: Insert prepared page."
+        : "Save the notebook in Xournal++, share the page again and prepare a new draft before inserting.",
+    }, rendition);
   }));
   server.registerTool("get_drawing_status", {
     description: "Check a drawing in Xournal++. A draft can be pending, expired, superseded by a newer capture, or handled by the editor. A partial or interrupted result requires inspection in Xournal++.",

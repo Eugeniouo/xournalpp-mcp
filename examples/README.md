@@ -4,11 +4,12 @@ The gallery is generated through the Xournal++ MCP protocol. The source scripts 
 
 | Notebook | Pages | Subject |
 | --- | --- | --- |
-| [lagrange-multipliers.xopp](lagrange-multipliers.xopp) | [1](../docs/images/lagrange-multipliers-1.png) · [2](../docs/images/lagrange-multipliers-2.png) | Contour plots, constrained extrema and a check by parameterizing the unit circle. |
-| [leaf-anatomy.xopp](leaf-anatomy.xopp) | [1](../docs/images/leaf-anatomy-1.png) · [2](../docs/images/leaf-anatomy-2.png) | A labeled leaf cross-section, a close-up of a stoma and a vascular bundle. The illustrations are schematic. |
+| [energy.xopp](energy.xopp) | [1](../docs/images/energy.png) | A reconstruction from a photographed study sheet, with 1,230 editable strokes and five layers. |
+| [lagrange-multipliers.xopp](lagrange-multipliers.xopp) | 2 | Contour plots, constrained extrema and a check by parameterizing the unit circle. |
+| [leaf-anatomy.xopp](leaf-anatomy.xopp) | 2 | A labeled leaf cross-section, a close-up of a stoma and a vascular bundle. The illustrations are schematic. |
 | [circuits.xopp](circuits.xopp) | 2 | A small fixture for testing search and handwritten-page rendering. |
 
-The two gallery notebooks are in Russian. The diagrams and wording are original. For background, see [Lagrange multipliers](https://openstax.org/books/calculus-volume-3/pages/4-8-lagrange-multipliers) and [leaf structure](https://openstax.org/books/biology-2e/pages/30-4-leaves).
+The calculus and botany notebooks are in Russian. The diagrams and wording in those two notebooks are original. For background, see [Lagrange multipliers](https://openstax.org/books/calculus-volume-3/pages/4-8-lagrange-multipliers) and [leaf structure](https://openstax.org/books/biology-2e/pages/30-4-leaves).
 
 ## Try your own prompt
 
@@ -23,4 +24,4 @@ npm run build
 node scripts/gallery.mjs --xournal 'C:\Program Files\Xournal++\bin\xournalpp-wrapper.exe'
 ```
 
-The script updates the generated notebooks and their PNG previews after the server creates and renders all four pages. Edit the [page specifications](source) to change the examples.
+The script regenerates the calculus and botany notebooks, checks their native rendering, and exports the Energy preview. Edit the [page specifications](source) to change the generated notebooks.

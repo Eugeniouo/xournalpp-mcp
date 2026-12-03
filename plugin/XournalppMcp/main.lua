@@ -1,6 +1,7 @@
 local MAX_AGE = 15 * 60
 local MAX_PNG = 8 * 1024 * 1024
 local MAX_DRAFT = 512 * 1024
+local MAX_PAGE_DRAFT = 4 * 1024 * 1024
 local current_capture
 local pending_confirmation
 
@@ -80,11 +81,12 @@ local function to_hex(value)
     end))
 end
 
-local function from_hex(value, limit)
+local function from_hex(value, limit, multiline)
     assert(#value <= limit * 2 and #value > 0 and #value % 2 == 0 and not value:find("[^%x]"),
         "Invalid draft text.")
     local result = value:gsub("..", function(pair) return string.char(tonumber(pair, 16)) end)
-    assert(utf8.len(result) and not result:find("[%z\1-\31\127<>]"), "Invalid draft text.")
+    local forbidden = multiline and "[%z\1-\8\11\12\14-\31\127]" or "[%z\1-\31\127]"
+    assert(utf8.len(result) and not result:find(forbidden), "Invalid draft text.")
     return result
 end
 
@@ -113,7 +115,7 @@ local function page_state()
     return {
         path = document.xoppFilename or "",
         pdf = document.pdfBackgroundFilename or "",
-        pdf_page = page.pdfBackgroundPageNo,
+        pdf_page = page.pdfBackgroundPageNo or 0,
         page = document.currentPage,
         page_count = #document.pages,
         width = page.pageWidth,
@@ -121,7 +123,7 @@ local function page_state()
         layer = page.currentLayer,
         layer_count = #page.layers,
         layer_name = layer and layer.name or "",
-        visible = layer and layer.isVisible,
+        visible = layer ~= nil and layer.isVisible == true,
     }
 end
 
@@ -154,7 +156,8 @@ local function share()
     local base = directory .. "/" .. id
     local name = state.path == "" and "Untitled" or state.path:match("[^/\\]+$") or "Notebook"
     local image = render(base .. ".png", state)
-    local fields = { "1", id, state.page, state.width, state.height, state.path == "" and "0" or "1", to_hex(name) }
+    local version = read_file(directory .. "/protocol-v2", 64) == "xournalpp-mcp\n" and "2" or "1"
+    local fields = { version, id, state.page, state.width, state.height, state.path == "" and "0" or "1", to_hex(name) }
     atomic_write(base .. ".capture", table.concat(fields, "\t") .. "\n")
     append_capture(directory .. "/snapshot.ready", id)
     current_capture = { id = id, base = base, directory = directory, state = state, name = name, image = image, time = os.time() }
@@ -184,7 +187,7 @@ local function parse_draft(draft, capture)
             total_points = total_points + #x
             assert(total_points <= 6000, "Draft has too many points.")
             strokes[#strokes + 1] = { x = x, y = y, tool = "pen", width = number(fields[3], 0.25, 24),
-                color = color(fields[2]), lineStyle = "solid" }
+                color = color(fields[2]), lineStyle = "plain", fill = -1 }
         elseif fields[1] == "text" then
             assert(#fields == 6, "Invalid text label.")
             texts[#texts + 1] = {
@@ -202,6 +205,70 @@ local function parse_draft(draft, capture)
     return { description = description, strokes = strokes, texts = texts }
 end
 
+local function parse_page_draft(draft, capture)
+    local page = { layers = {}, strokes = 0, labels = 0 }
+    local total_points, line_number = 0, 0
+    local layer
+    for line in draft:gmatch("([^\n]+)\n") do
+        line_number = line_number + 1
+        local fields = split(line)
+        if line_number == 1 then
+            assert(#fields == 6 and fields[1] == "2" and fields[2] == capture.id, "Draft belongs to another capture.")
+            page.description = from_hex(fields[3], 800)
+            page.width = number(fields[4], 72, 2400)
+            page.height = number(fields[5], 72, 2400)
+            page.background = color(fields[6])
+        elseif fields[1] == "layer" then
+            assert(#fields == 2 and #page.layers < 24, "Invalid draft layer.")
+            layer = { name = from_hex(fields[2], 480), batches = {} }
+            page.layers[#page.layers + 1] = layer
+        else
+            assert(layer and page.strokes + page.labels < 6000, "Invalid draft element or too many elements.")
+            local kind, item
+            if fields[1] == "ink" then
+                assert(#fields >= 9 and #fields <= 8197 and #fields % 2 == 1, "Invalid page stroke.")
+                local fill = number(fields[4], -1, 255)
+                assert(fill % 1 == 0, "Invalid fill opacity.")
+                item = { x = {}, y = {}, tool = "pen", lineStyle = "plain", color = color(fields[2]),
+                    width = number(fields[3], 0.0001, 100), fill = fill }
+                for i = 6, #fields, 2 do
+                    item.x[#item.x + 1] = number(fields[i], 0, page.width)
+                    item.y[#item.y + 1] = number(fields[i + 1], 0, page.height)
+                end
+                if fields[5] ~= "" then
+                    item.pressure = {}
+                    for value in fields[5]:gmatch("%S+") do
+                        item.pressure[#item.pressure + 1] = number(value, 0.0001, 100)
+                    end
+                    assert(#item.pressure == #item.x - 1, "Invalid page stroke pressure.")
+                    -- XOPP stores widths per segment. Lua takes an extra sentinel for the final point.
+                    item.pressure[#item.x] = -1
+                end
+                total_points = total_points + #item.x
+                assert(total_points <= 200000, "Draft has too many stroke points.")
+                page.strokes = page.strokes + 1
+                kind = "strokes"
+            else
+                assert(fields[1] == "label" and #fields == 7, "Invalid page text.")
+                item = { color = color(fields[2]), x = number(fields[4], 0, page.width),
+                    y = number(fields[5], 0, page.height),
+                    font = { name = from_hex(fields[6], 320), size = number(fields[3], 1, 200) },
+                    text = from_hex(fields[7], 12000, true) }
+                page.labels = page.labels + 1
+                kind = "texts"
+            end
+            local batch = layer.batches[#layer.batches]
+            if not batch or batch.kind ~= kind then
+                batch = { kind = kind, items = {} }
+                layer.batches[#layer.batches + 1] = batch
+            end
+            batch.items[#batch.items + 1] = item
+        end
+    end
+    assert(draft:sub(-1) == "\n" and page.description and #page.layers > 0, "Page draft is incomplete.")
+    return page
+end
+
 local function is_current(capture)
     return os.difftime(os.time(), capture.time) <= MAX_AGE and
         last_capture(capture.directory .. "/snapshot.ready") == capture.id
@@ -212,7 +279,6 @@ local function unchanged(capture)
     for key, value in pairs(capture.state) do
         if current[key] ~= value then return false end
     end
-    if not current.visible then return false end
     local verification = capture.base .. ".verify.png"
     os.remove(verification)
     local ok, image = pcall(render, verification, current)
@@ -220,20 +286,69 @@ local function unchanged(capture)
     return ok and image == capture.image
 end
 
-local function apply()
+local function confirm_draft(insert)
     local capture = current_capture
-    assert(capture and is_current(capture), "Share the current page again before applying a drawing.")
+    assert(capture and is_current(capture), "Share the current page again before applying a draft.")
     assert(capture.state.path ~= "", "Save the notebook and share the page again.")
-    assert(capture.state.visible, "Select a visible drawing layer and share the page again.")
-    assert(not read_file(capture.base .. ".status", 256) and not read_file(capture.base .. ".outcome", 256), "This draft was already handled. Share the page for another drawing.")
-    local draft = read_file(capture.base .. ".draft", MAX_DRAFT)
-    assert(draft, "No drawing is ready. Ask the assistant to prepare one.")
-    local drawing = parse_draft(draft, capture)
-    pending_confirmation = { capture = capture, drawing = drawing }
-    local message = "Apply to " .. capture.name .. " · page " .. capture.state.page ..
-        ", layer " .. capture.state.layer .. "?\n\n" .. drawing.description ..
-        "\n" .. #drawing.strokes .. " stroke(s), " .. #drawing.texts .. " text label(s)."
-    app.openDialog(escape_markup(message), { "Apply", "Cancel" }, "xournalppMcpConfirm", false)
+    assert(insert or (capture.state.layer > 0 and capture.state.visible), "Select a visible drawing layer and share the page again.")
+    assert(not read_file(capture.base .. ".status", 256) and not read_file(capture.base .. ".outcome", 256), "This draft was already handled. Share the page for another edit.")
+    local draft = read_file(capture.base .. ".draft", MAX_PAGE_DRAFT)
+    assert(draft, "No draft is ready. Ask the assistant to prepare one.")
+    local version = draft:match("^(%d+)\t")
+    local edit, message
+    if insert then
+        assert(version == "2", "This is a drawing draft. Choose Apply drawing.")
+        edit = parse_page_draft(draft, capture)
+        message = "Insert page " .. (capture.state.page + 1) .. " in " .. capture.name .. "?\n\n" ..
+            edit.description .. "\n" .. #edit.layers .. " content layer(s), " ..
+            edit.strokes .. " stroke(s), " .. edit.labels .. " text label(s)."
+    else
+        assert(version == "1", "This is a page draft. Choose Insert prepared page.")
+        assert(#draft <= MAX_DRAFT, "Drawing draft is too large.")
+        edit = parse_draft(draft, capture)
+        message = "Apply to " .. capture.name .. " · page " .. capture.state.page ..
+            ", layer " .. capture.state.layer .. "?\n\n" .. edit.description ..
+            "\n" .. #edit.strokes .. " stroke(s), " .. #edit.texts .. " text label(s)."
+    end
+    pending_confirmation = { capture = capture, edit = edit, insert = insert }
+    app.openDialog(escape_markup(message), { insert and "Insert" or "Apply", "Cancel" }, "xournalppMcpConfirm", false)
+end
+
+local function add_batch(kind, items, undo)
+    if #items == 0 then return end
+    local add = kind == "strokes" and app.addStrokes or app.addTexts
+    local refs = add({ [kind] = items, allowUndoRedoAction = undo })
+    assert(type(refs) == "table" and #refs == #items, "An element batch was not fully applied.")
+end
+
+local function insert_page(capture, page)
+    local destination = capture.state.page + 1
+    app.activateAction("new-page-after")
+    local state = page_state()
+    assert(state.page_count == capture.state.page_count + 1 and state.page == destination
+        and state.path == capture.state.path, "Xournal++ did not insert the expected page.")
+    if state.width ~= page.width or state.height ~= page.height then app.setPageSize(page.width, page.height) end
+    local native = app.getDocumentStructure().pages[destination]
+    if native.pageTypeFormat ~= "plain" then app.changeCurrentPageBackground("plain") end
+
+    -- Lua cannot set the native paper color without opening the color picker.
+    app.setCurrentLayer(1, true)
+    app.setCurrentLayerName("Paper")
+    add_batch("strokes", {{
+        x = { 0, page.width, page.width, 0, 0 }, y = { 0, 0, page.height, page.height, 0 },
+        color = page.background, width = 0.01, tool = "pen", lineStyle = "plain", fill = 255,
+    }}, "none")
+    for i, layer in ipairs(page.layers) do
+        app.activateAction("layer-new-above-current")
+        local current = page_state()
+        assert(current.page == destination and current.layer_count == i + 1, "Xournal++ did not add the expected layer.")
+        app.setCurrentLayer(i + 1, true)
+        app.setCurrentLayerName(layer.name)
+        for _, batch in ipairs(layer.batches) do
+            add_batch(batch.kind, batch.items, "none")
+        end
+    end
+    app.refreshPage()
 end
 
 function xournalppMcpConfirm(button)
@@ -242,38 +357,40 @@ function xournalppMcpConfirm(button)
     if button ~= 1 or not confirmation then return end
     guarded(function()
         local capture = confirmation.capture
-        local drawing = confirmation.drawing
+        local edit = confirmation.edit
         local status = capture.base .. ".status"
         assert(capture == current_capture and is_current(capture), "Share the current page again before applying.")
         local outcome = capture.base .. ".outcome"
         assert(not read_file(status, 256) and not read_file(outcome, 256), "This draft was already handled.")
         if not unchanged(capture) then
             atomic_write(outcome, "rejected\n")
-            error("The page or layer changed. Share the page and request a fresh drawing.")
+            error("Could not verify the shared page or layer. Share the page again and request a fresh draft.")
         end
         atomic_write(status, "applying\n")
         local ok = pcall(function()
-            if #drawing.strokes > 0 then
-                local refs = app.addStrokes({ strokes = drawing.strokes, allowUndoRedoAction = "grouped" })
-                assert(type(refs) == "table" and #refs == #drawing.strokes, "Stroke batch was not fully applied.")
-            end
-            if #drawing.texts > 0 then
-                local refs = app.addTexts({ texts = drawing.texts, allowUndoRedoAction = "grouped" })
-                assert(type(refs) == "table" and #refs == #drawing.texts, "Text batch was not fully applied.")
+            if confirmation.insert then
+                insert_page(capture, edit)
+            else
+                add_batch("strokes", edit.strokes, "grouped")
+                add_batch("texts", edit.texts, "grouped")
+                app.refreshPage()
             end
         end)
         atomic_write(outcome, ok and "applied\n" or "partial\n")
         if not ok then
-            error("Xournal++ interrupted the drawing. Inspect the page and use Undo for any changes before sharing again.")
+            error("Xournal++ interrupted the edit. Inspect the page and use Undo for any changes before sharing again.")
         end
-        notify("Drawing applied. Use Edit → Undo to remove its text and stroke batches.")
+        notify(confirmation.insert and "Page inserted. Xournal++ records page and layer changes as separate Undo steps."
+            or "Drawing applied. Use Edit → Undo to remove its text and stroke batches.")
     end)
 end
 
 function xournalppMcpShare() guarded(share) end
-function xournalppMcpApply() guarded(apply) end
+function xournalppMcpApply() guarded(function() confirm_draft(false) end) end
+function xournalppMcpInsert() guarded(function() confirm_draft(true) end) end
 
 function initUi()
     app.registerUi({ menu = "Xournal++ MCP: Share current page", callback = "xournalppMcpShare" })
     app.registerUi({ menu = "Xournal++ MCP: Apply drawing", callback = "xournalppMcpApply" })
+    app.registerUi({ menu = "Xournal++ MCP: Insert prepared page", callback = "xournalppMcpInsert" })
 end

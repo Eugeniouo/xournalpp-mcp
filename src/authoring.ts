@@ -31,53 +31,69 @@ const authoredItem = z.union([
   }),
 ]);
 
+const layerInput = z.strictObject({ name: printable, items: z.array(authoredItem) });
+const pageFields = {
+  width: z.number().min(72).max(2_400).default(595.28),
+  height: z.number().min(72).max(2_400).default(841.89),
+  background: rgb.default("#FFFFFF"),
+};
+export const authoredPageInput = z.strictObject({
+  ...pageFields,
+  layers: z.array(layerInput.extend({ items: z.array(authoredItem).max(6_000) })).min(1).max(24),
+});
+
 export const notebookInput = z.strictObject({
   root: z.number().int().positive().default(1),
   filename: z.string().min(6).max(120).regex(/^[^.\s][^\\/:*?"<>|\x00-\x1f]*\.xopp$/iu)
     .refine((value) => !/^(?:con|conin\$|conout\$|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:[ .]|$)/iu.test(value), "Use a portable notebook filename."),
   title: printable,
   pages: z.array(z.strictObject({
-    width: z.number().min(72).max(2_400).default(595.28),
-    height: z.number().min(72).max(2_400).default(841.89),
-    background: rgb.default("#FFFFFF"),
-    layers: z.array(z.strictObject({
-      name: printable,
-      items: z.array(authoredItem).max(180),
-    })).min(1).max(8),
+    ...pageFields,
+    layers: z.array(layerInput.extend({ items: z.array(authoredItem).max(180) })).min(1).max(8),
   })).min(1).max(12),
 });
 
 type NotebookInput = z.output<typeof notebookInput>;
 
+export type NativeStroke = Drawing["strokes"][number] & { type: "stroke"; fill?: number; pressure?: number[] };
+export type NativeText = Drawing["labels"][number] & { type: "text"; font: string };
+export type NativeItem = NativeStroke | NativeText;
+export type NativePage = {
+  width: number;
+  height: number;
+  background: string;
+  layers: { name: string; groups: NativeItem[][] }[];
+};
+
 function number(value: number): string {
   return String(Math.round(value * 10_000) / 10_000);
 }
 
-function strokeXml(stroke: Drawing["strokes"][number], opacity?: number): string {
+function strokeXml(stroke: NativeStroke): string {
   const points = stroke.points.map(([x, y]) => number(x) + " " + number(y)).join(" ");
-  const fill = opacity === undefined ? "" : ' fill="' + opacity + '"';
-  return '<stroke tool="pen" color="' + stroke.color + 'ff" width="' + number(stroke.width) + '"' + fill + '>' +
+  const fill = stroke.fill === undefined ? "" : ' fill="' + stroke.fill + '"';
+  const widths = [stroke.width, ...(stroke.pressure ?? [])].map(number).join(" ");
+  return '<stroke tool="pen" color="' + stroke.color + 'ff" width="' + widths + '"' + fill + '>' +
     points + "</stroke>";
 }
 
-function textXml(label: Drawing["labels"][number], font: string): string {
-  return '<text font="' + escapeXml(font) + '" size="' + number(label.size) +
+function textXml(label: NativeText): string {
+  return '<text font="' + escapeXml(label.font) + '" size="' + number(label.size) +
     '" x="' + number(label.at[0]) + '" y="' + number(label.at[1]) + '" color="' + label.color +
     'ff">' + escapeXml(label.text) + "</text>";
 }
 
-async function encode(input: NotebookInput): Promise<Buffer> {
-  let pointCount = 0;
-  let itemCount = 0;
-  const pages = input.pages.map((page) => {
-    const layers = page.layers.map((layer) => {
-      const items = layer.items.map((item) => {
-        if (++itemCount > 2_000) throw new Error("The notebook exceeds the total element limit.");
+export function compilePage(page: z.output<typeof authoredPageInput>): NativePage {
+  return {
+    ...page,
+    layers: page.layers.map((layer) => ({
+      name: layer.name,
+      groups: layer.items.map((item): NativeItem[] => {
         if (item.type === "text_block") {
           if (item.at[0] >= page.width || item.at[1] >= page.height) {
             throw new Error("A notebook text block starts outside its page.");
           }
-          return textXml(item, item.font);
+          return [{ ...item, type: "text" }];
         }
         if (item.type === "polygon") {
           const first = item.points[0];
@@ -86,23 +102,30 @@ async function encode(input: NotebookInput): Promise<Buffer> {
           if (points.some(([x, y]) => x > page.width || y > page.height)) {
             throw new Error("A notebook polygon extends outside its page.");
           }
-          pointCount += points.length;
-          return strokeXml({ points, width: item.width, color: item.color }, item.opacity);
+          return [{ type: "stroke", points, width: item.width, color: item.color, fill: item.opacity }];
         }
         const normalized = drawing([item], page.width, page.height);
-        pointCount += normalized.strokes.reduce((sum, stroke) => sum + stroke.points.length, 0);
-        return normalized.strokes.map((stroke) => strokeXml(stroke))
-          .concat(normalized.labels.map((label) => textXml(label, "Sans"))).join("");
-      });
+        return [
+          ...normalized.strokes.map((stroke): NativeStroke => ({ ...stroke, type: "stroke" })),
+          ...normalized.labels.map((label): NativeText => ({ ...label, type: "text", font: "Sans" })),
+        ];
+      }),
+    })),
+  };
+}
+
+export async function encodeNotebook(title: string, content: NativePage[]): Promise<Buffer> {
+  const pages = content.map((page) => {
+    const layers = page.layers.map((layer) => {
+      const items = layer.groups.map((group) => group.map((item) => item.type === "stroke" ? strokeXml(item) : textXml(item)).join(""));
       return '<layer name="' + escapeXml(layer.name) + '">' + items.join("\n") + "</layer>";
     });
     return '<page width="' + number(page.width) + '" height="' + number(page.height) +
       '"><background type="solid" color="' + page.background + 'ff" style="plain"/>' +
       layers.join("\n") + "</page>";
   });
-  if (pointCount > 100_000) throw new Error("The notebook exceeds the total point limit.");
   const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<xournal creator="Xournal++ MCP" fileversion="4"><title>' +
-    escapeXml(input.title) + "</title>\n" + pages.join("\n") + "\n</xournal>\n";
+    escapeXml(title) + "</title>\n" + pages.join("\n") + "\n</xournal>\n";
   const file = await compress(xml);
   if (file.length > maxFile) throw new Error("The generated notebook is too large.");
   return file;
@@ -116,7 +139,16 @@ export async function createNotebook(library: Library, input: NotebookInput, sig
   const root = library.roots[input.root - 1];
   if (!root) throw new Error("Choose a configured notebook root. Root numbering starts at 1.");
   if (await realpath(root) !== root) throw new Error("The configured notebook folder has changed.");
-  const data = await encode(input);
+  if (input.pages.reduce((sum, page) => sum + page.layers.reduce((total, layer) => total + layer.items.length, 0), 0) > 2_000) {
+    throw new Error("The notebook exceeds the total element limit.");
+  }
+  const pages = input.pages.map(compilePage);
+  let pointCount = 0;
+  for (const page of pages) for (const layer of page.layers) for (const item of layer.groups.flat()) {
+    if (item.type === "stroke") pointCount += item.points.length;
+  }
+  if (pointCount > 100_000) throw new Error("The notebook exceeds the total point limit.");
+  const data = await encodeNotebook(input.title, pages);
   signal?.throwIfAborted();
   const target = join(root, input.filename);
   const temporary = join(root, ".xournalpp-mcp-" + randomUUID() + ".tmp");

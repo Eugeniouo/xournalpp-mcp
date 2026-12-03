@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { copyFile, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -29,6 +29,7 @@ try {
     stderr: "inherit",
   }));
   const artifacts = [];
+  await copyFile(join(root, "examples", "energy.xopp"), join(temporary, "energy.xopp"));
   for (const input of [mathematics, biology]) {
     const created = result(await client.callTool({ name: "create_notebook", arguments: input }));
     assert.equal(created.status, "created");
@@ -41,13 +42,16 @@ try {
       assert.ok(data.text.length > 100, "Expected editable notes on the generated page");
       const image = response.content.find((entry) => entry.type === "image");
       assert.ok(image, data.imageError ?? "Xournal++ did not render the page");
-      const name = basename(input.filename, ".xopp") + "-" + page + ".png";
-      const source = join(temporary, name);
-      await writeFile(source, Buffer.from(image.data, "base64"));
-      artifacts.push([source, join(root, "docs", "images", name)]);
     }
     process.stdout.write(created.title + " · " + created.pages + " editable pages\n");
   }
+  const energy = await client.callTool({ name: "read_page", arguments: { notebook: "1:energy.xopp", page: 1 } });
+  const energyData = result(energy);
+  const energyImage = energy.content.find((entry) => entry.type === "image");
+  assert.ok(energyImage, energyData.imageError ?? "Xournal++ did not render Energy");
+  const preview = join(temporary, "energy.png");
+  await writeFile(preview, Buffer.from(energyImage.data, "base64"));
+  artifacts.push([preview, join(root, "docs", "images", "energy.png")]);
   await mkdir(join(root, "docs", "images"), { recursive: true });
   for (const [source, destination] of artifacts) await copyFile(source, destination);
 } finally {
