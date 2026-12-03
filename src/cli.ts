@@ -39,7 +39,7 @@ async function main(): Promise<void> {
   const config = await configuration(args);
   await registerBridge(config.bridge);
   const library = new Library(config.roots);
-  const editor = new Editor(config.xournal);
+  const editor = new Editor(config.xournal, library);
   const bridge = new Bridge(config.bridge);
   await bridge.prune();
   const server = new McpServer({ name: "xournalpp-mcp", version: "0.1.0" }, {
@@ -65,7 +65,6 @@ async function main(): Promise<void> {
     let imageError: string | undefined;
     if (image) {
       try {
-        await library.checkAssets(doc);
         rendered = await editor.render(doc, number, signal);
       } catch (error) {
         signal.throwIfAborted();
@@ -83,7 +82,7 @@ async function main(): Promise<void> {
   }, ({ notebook: id, page: number }) => tool(async () => {
     const doc = await library.notebook(id);
     if (!doc.pages[number - 1]) throw new Error("Page is outside the notebook.");
-    await library.checkAssets(doc);
+    await library.backgroundFiles(doc);
     await editor.open(doc, number);
     return reply({ notebook: id, page: number, status: "launched" });
   }));
@@ -107,7 +106,7 @@ async function main(): Promise<void> {
       next: status === "pending" ? "In Xournal++ select Plugins → Xournal++ MCP: Apply drawing." : undefined }, rendition);
   }));
   server.registerTool("get_drawing_status", {
-    description: "Check whether the user applied a prepared drawing in Xournal++, rejected it after a page change, or has yet to apply it. A partial or interrupted result requires inspection in Xournal++.",
+    description: "Check a drawing in Xournal++. A draft can be pending, expired, superseded by a newer capture, or handled by the editor. A partial or interrupted result requires inspection in Xournal++.",
     inputSchema: { captureId },
     annotations: readOnly,
   }, ({ captureId: id }) => tool(async () => reply({ captureId: id, status: await bridge.status(id) })));

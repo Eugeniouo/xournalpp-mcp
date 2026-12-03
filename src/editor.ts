@@ -1,10 +1,11 @@
 import { execFile, spawn } from "node:child_process";
-import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, extname, isAbsolute, join } from "node:path";
+import { dirname, isAbsolute, join } from "node:path";
 import { promisify } from "node:util";
 import { readBounded } from "./files.js";
-import type { Notebook } from "./notebooks.js";
+import type { Library, Notebook } from "./notebooks.js";
+import { stagePreview } from "./preview-input.js";
 
 const run = promisify(execFile);
 const PNG = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
@@ -23,7 +24,7 @@ export async function readPng(filename: string): Promise<Buffer> {
 
 export class Editor {
   private rendering = false;
-  constructor(readonly binary: string) {}
+  constructor(readonly binary: string, readonly library: Library) {}
 
   async render(notebook: Notebook, page: number, signal?: AbortSignal): Promise<Buffer> {
     if (this.rendering) throw new Error("Another page is rendering. Retry when it finishes.");
@@ -35,10 +36,11 @@ export class Editor {
       if (!dimensions) throw new Error("Page is outside the notebook.");
       const width = Math.min(1_600, Math.floor(2_200 * dimensions.width / dimensions.height));
       if (width < 32) throw new Error("The page aspect ratio is outside the preview range.");
+      const input = await stagePreview(this.library, notebook, directory, signal);
       const output = join(directory, "page.png");
       try {
         await run(this.binary, [
-          "--create-img=" + output, "--export-range=" + page, "--export-png-width=" + width, notebook.file,
+          "--create-img=" + output, "--export-range=" + page, "--export-png-width=" + width, input,
         ], {
           cwd: directory, timeout: 30_000, windowsHide: true, signal, maxBuffer: 128 * 1024,
         });
@@ -46,9 +48,7 @@ export class Editor {
         signal?.throwIfAborted();
         throw new Error("Xournal++ could not render this page. Check the executable and linked assets.");
       }
-      const candidates = (await readdir(directory)).filter((entry) => extname(entry).toLowerCase() === ".png");
-      if (candidates.length !== 1 || !candidates[0]) throw new Error("Xournal++ did not export exactly one page.");
-      return await readPng(join(directory, candidates[0]));
+      return await readPng(output);
     } finally {
       try {
         if (directory) await rm(directory, { recursive: true, force: true });

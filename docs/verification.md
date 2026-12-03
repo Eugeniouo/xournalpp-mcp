@@ -13,6 +13,6 @@ Repeat with the Codex and Claude Desktop setup paths. Record the editor version,
 
 ## Pilot verification record
 
-On Windows with Xournal++ 1.3.8 x64 we verified native CLI rendering, Lua page capture, preparing a draft over MCP stdio, adding and saving the native drawing, Undo of both batches, and rejection after switching pages. In the isolated integration run a test driver invoked the plugin confirmation callback. The production plugin displays a confirmation dialog. Xournal++ 1.3.8 sometimes retained the old canvas rendering after insertion even though the thumbnail and saved file contained the new drawing.
+On Windows with Xournal++ 1.3.8 x64 we verified native CLI rendering, Lua capture including unsaved ink, preparing a draft over MCP stdio, adding and saving the native drawing, Undo of both batches, and rejection after switching pages. In the isolated integration run a test driver invoked the plugin confirmation callback. The production plugin displays a confirmation dialog. Xournal++ 1.3.8 sometimes retained the old canvas rendering after insertion even though the thumbnail and saved file contained the new drawing.
 
-The SDK integration test exercises the same stdio server bundled for desktop clients. The Claude Desktop extension manifest is validated when packaging. Interactive sessions in both desktop clients and an installed macOS editor remain to be verified.
+The SDK integration test exercises the same stdio server bundled for desktop clients. Codex app-server discovered all six tools on Windows. The Claude Desktop extension manifest is validated when packaging and the extracted bundle passed a protocol smoke test. Interactive desktop-client sessions and an installed macOS editor remain to be verified.

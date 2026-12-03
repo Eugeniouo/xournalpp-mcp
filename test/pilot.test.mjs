@@ -1,11 +1,13 @@
 import { strict as assert } from "node:assert";
-import { mkdir, readFile, symlink, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, readFile, symlink, utimes, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
 import { gzipSync } from "node:zlib";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { Library, decodeNotebook } from "../dist/notebooks.js";
+import { Bridge } from "../dist/bridge.js";
+import { stagePreview } from "../dist/preview-input.js";
 import { drawItem, drawing } from "../dist/drawing.js";
 import { document, fixture, id, image, notebook } from "./support.mjs";
 
@@ -38,7 +40,7 @@ test("rejects path escape, symlinked roots, and external background paths", asyn
   await assert.rejects(lib.notebook("1:../secret.xopp"), /outside/);
   const background = '<background type="pdf" domain="absolute" filename="' + external.replaceAll("\\", "/") + '" pageno="1"/>';
   await notebook(join(root, "notes.xopp"), [{ text: "Ink", background }]);
-  await assert.rejects(lib.checkAssets(await lib.notebook("1:notes.xopp")), /outside/);
+  await assert.rejects(lib.backgroundFiles(await lib.notebook("1:notes.xopp")), /outside/);
   const demonstrationPath = join(outside, "outside.xopp");
   await notebook(demonstrationPath, [{ text: "outside" }]);
   try { await symlink(outside, join(root, "junction"), "junction"); }
@@ -55,13 +57,53 @@ test("a missing PDF preserves typed text and DTD documents are rejected", async 
   const parsed = await lib.notebook("1:notes.xopp");
   assert.equal(parsed.pages[0].text, "My annotation");
   assert.equal(parsed.pages[0].pdfPage, 2);
-  await assert.rejects(lib.checkAssets(parsed), /missing/);
+  await assert.rejects(lib.backgroundFiles(parsed), /missing/);
   await writeFile(join(root, "notes.xopp.bg.pdf"), "%PDF-1.4");
-  await lib.checkAssets(parsed);
+  await lib.backgroundFiles(parsed);
   await writeFile(file, gzipSync(document([{ text: "example" }]).replace("<xournal ", "<!DOCTYPE xournal><xournal ")));
   await assert.rejects(decodeNotebook(file, "1:notes.xopp"), /DTD/);
 });
 
+test("preview stages the same notebook revision and copies only resolved backgrounds", async (t) => {
+  const root = await fixture(t);
+  const previewRoot = await fixture(t);
+  const lib = new Library([root]);
+  await mkdir(join(root, "PDFs"));
+  await writeFile(join(root, "PDFs", "Lecture & notes.pdf"), "%PDF-1.4 preview fixture");
+  const file = join(root, "Notes.xopp");
+  const background = '<background type="pdf" domain="absolute" filename="PDFs/Lecture &amp; notes.pdf" pageno="1"/>';
+  await notebook(file, [{ text: "Version &amp; one", background }]);
+  const version = await lib.notebook("1:Notes.xopp");
+  await notebook(file, [{ text: "Version two" }]);
+
+  const stagedFile = await stagePreview(lib, version, previewRoot);
+  const staged = await decodeNotebook(stagedFile, "preview");
+  assert.equal(staged.pages[0].text, "Version & one");
+  assert.deepEqual(staged.assets, [{ kind: "pdf", domain: "absolute", filename: "background-0.pdf" }]);
+  assert.equal(await readFile(join(previewRoot, "background-0.pdf"), "utf8"), "%PDF-1.4 preview fixture");
+  assert.equal((await lib.notebook("1:Notes.xopp")).pages[0].text, "Version two");
+});
+
+test("a draft status follows the live capture and preserves a completed outcome", async (t) => {
+  const root = await fixture(t);
+  const bridge = new Bridge(root);
+  const next = "b4d32240-451c-4227-8924-a1fde3ae80db";
+  const capture = join(root, id + ".capture");
+  const journal = join(root, "snapshot.ready");
+  await writeFile(journal, id + "\n");
+  await writeFile(capture, "metadata");
+  await writeFile(join(root, id + ".draft"), "draft");
+
+  assert.equal(await bridge.status(id), "pending");
+  await appendFile(journal, next + "\n");
+  assert.equal(await bridge.status(id), "superseded");
+  assert.equal(await bridge.status(next), "expired");
+  const expired = new Date(Date.now() - 16 * 60 * 1000);
+  await utimes(capture, expired, expired);
+  assert.equal(await bridge.status(id), "expired");
+  await writeFile(join(root, id + ".outcome"), "applied\n");
+  assert.equal(await bridge.status(id), "applied");
+});
 test("drawing compiles native geometry and validates the whole batch", () => {
   const items = [
     drawItem.parse({ type: "arrow", from: [10, 20], to: [80, 20] }),
@@ -111,13 +153,35 @@ test("MCP stdio workflow ships page and preview images and refuses conflicting d
   assert.equal((await call("prepare_drawing", request)).isError, true);
 });
 
-test("official Xournal++ renders a notebook with two pages", {
+function singlePagePdf() {
+  const stream = "0.8 0.9 1 rg 0 0 595 842 re f";
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Count 1 /Kids [3 0 R] >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources <<>> /Contents 4 0 R >>",
+    "<< /Length " + stream.length + " >>\nstream\n" + stream + "\nendstream",
+  ];
+  let pdf = "%PDF-1.4\n";
+  const offsets = [];
+  for (const [index, object] of objects.entries()) {
+    offsets.push(pdf.length);
+    pdf += (index + 1) + " 0 obj\n" + object + "\nendobj\n";
+  }
+  const start = pdf.length;
+  return pdf + "xref\n0 5\n0000000000 65535 f \n" +
+    offsets.map((offset) => String(offset).padStart(10, "0") + " 00000 n \n").join("") +
+    "trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n" + start + "\n%%EOF\n";
+}
+
+test("official Xournal++ renders a notebook with a staged linked PDF", {
   skip: !process.env.XOURNALPP_TEST_EXECUTABLE, timeout: 45_000,
 }, async (t) => {
   const packageRoot = await fixture(t);
   const root = join(packageRoot, "notes");
   await mkdir(root);
-  await notebook(join(root, "Электрические цепи.xopp"), [{ text: "Wire" }, { text: "Резистор" }]);
+  await writeFile(join(root, "Схема & детали.pdf"), singlePagePdf());
+  const background = '<background type="pdf" domain="absolute" filename="Схема &amp; детали.pdf" pageno="1"/>';
+  await notebook(join(root, "Электрические цепи.xopp"), [{ text: "Wire" }, { text: "Резистор", background }]);
   const client = new Client({ name: "native-render-test", version: "1.0.0" });
   t.after(() => client.close());
   await client.connect(new StdioClientTransport({ command: process.execPath, stderr: "pipe", args: [
@@ -125,6 +189,7 @@ test("official Xournal++ renders a notebook with two pages", {
   ] }));
   const result = await client.callTool({ name: "read_page", arguments: { notebook: "1:Электрические цепи.xopp", page: 2 } });
   assert.equal(output(result).text, "Резистор");
+  assert.equal(output(result).pdfPage, 1);
   assert.equal(output(result).imageAvailable, true, JSON.stringify(result.structuredContent));
   assert.equal(result.content[1].mimeType, "image/png");
 });
