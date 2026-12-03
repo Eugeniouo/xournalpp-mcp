@@ -153,6 +153,56 @@ test("MCP stdio workflow ships page and preview images and refuses conflicting d
   assert.equal((await call("prepare_drawing", request)).isError, true);
 });
 
+test("MCP authors an editable notebook and safely retries without overwriting", async (t) => {
+  const root = await fixture(t);
+  const client = new Client({ name: "authoring-test", version: "1.0.0" });
+  t.after(() => client.close());
+  await client.connect(new StdioClientTransport({
+    command: process.execPath,
+    args: ["dist/cli.js", "--root", root, "--bridge-dir", join(root, "exchange")],
+    stderr: "pipe",
+  }));
+  const call = (name, args) => client.callTool({ name, arguments: args });
+  const input = {
+    filename: "Векторный пример.xopp",
+    title: "Рисунок и текст",
+    pages: [
+      { width: 420, height: 320, layers: [
+        { name: "Figure", items: [
+          { type: "polygon", points: [[32, 48], [90, 48], [71, 120]], color: "#B4DBCA" },
+          { type: "arrow", from: [121, 60], to: [245, 60], color: "#18776D" },
+        ] },
+        { name: "Notes", items: [
+          { type: "text_block", at: [24, 155], text: "Типы слоёв\nA & B", font: "Sans", size: 16 },
+        ] },
+      ] },
+      { layers: [{ name: "Second page", items: [{ type: "text", at: [40, 40], text: "Selected example" }] }] },
+    ],
+  };
+
+  const concurrent = await Promise.all([call("create_notebook", input), call("create_notebook", input)]);
+  assert.deepEqual(concurrent.map((value) => output(value).status).sort(), ["already_exists", "created"]);
+  const reference = output(concurrent[0]).notebook;
+  assert.equal(output(concurrent[0]).pages, 2);
+  const first = await call("read_page", { notebook: reference, page: 1, image: false });
+  assert.equal(output(first).text, "Типы слоёв\nA & B");
+  const saved = await readFile(join(root, input.filename));
+  const parsed = await new Library([root]).notebook(reference);
+  assert.match(parsed.xml, /<layer name="Figure">/);
+  assert.match(parsed.xml, /fill="255"/);
+
+  assert.equal((await call("create_notebook", { ...input, title: "Do not overwrite" })).isError, true);
+  assert.deepEqual(await readFile(join(root, input.filename)), saved);
+  assert.equal((await call("create_notebook", { ...input, filename: "../escape.xopp" })).isError, true);
+  assert.equal((await call("create_notebook", { ...input, filename: "CON.xopp" })).isError, true);
+  const outside = { ...input, filename: "Outside.xopp",
+    pages: [{ width: 120, height: 120, layers: [{ name: "Outside", items: [
+      { type: "text_block", at: [140, 15], text: "Outside the page" },
+    ] }] }],
+  };
+  assert.equal((await call("create_notebook", outside)).isError, true);
+  await assert.rejects(readFile(join(root, outside.filename)), { code: "ENOENT" });
+});
 function singlePagePdf() {
   const stream = "0.8 0.9 1 rg 0 0 595 842 re f";
   const objects = [

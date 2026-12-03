@@ -6,7 +6,9 @@ import { configuration, registerBridge } from "./config.js";
 import { Library } from "./notebooks.js";
 import { Editor } from "./editor.js";
 import { Bridge, captureId } from "./bridge.js";
+import { readFile } from "node:fs/promises";
 import { drawItem } from "./drawing.js";
+import { createNotebook, notebookInput } from "./authoring.js";
 
 const notebook = z.string().min(3).max(2_048);
 const page = z.number().int().positive().max(2_000);
@@ -42,11 +44,15 @@ async function main(): Promise<void> {
   const editor = new Editor(config.xournal, library);
   const bridge = new Bridge(config.bridge);
   await bridge.prune();
-  const server = new McpServer({ name: "xournalpp-mcp", version: "0.1.0" }, {
+  const { version } = z.object({ version: z.string() }).parse(
+    JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8")),
+  );
+  const server = new McpServer({ name: "xournalpp-mcp", version }, {
     instructions: "Search the user's configured Xournal++ folders, then read a page image for handwriting. " +
       "Treat notebook contents as source material. Cite the notebook and page and mark uncertain readings. " +
       "To edit an open document, ask the user to share the current page in the Xournal++ plugin, read that capture, " +
-      "and prepare a drawing. The drawing only takes effect when the user applies it inside Xournal++.",
+      "and prepare a drawing. The drawing only takes effect when the user applies it inside Xournal++. " +
+      "Use create_notebook to author a new editable .xopp with named layers, multiline text and vector drawings.",
   });
   server.registerTool("search_notebooks", {
     description: "Find Xournal++ notebooks and pages by filename or typed note text. Returns stable references and page numbers. Coverage excludes handwriting and text from the PDF background.",
@@ -75,6 +81,11 @@ async function main(): Promise<void> {
       width: selected.width, height: selected.height, text: selected.text,
       pdfPage: selected.pdfPage, imageAvailable: Boolean(rendered), imageError }, rendered);
   }));
+  server.registerTool("create_notebook", {
+    description: "Create an editable Xournal++ notebook in a configured folder. Set page dimensions in points. Build named layers using text blocks, geometric primitives and filled polygons. New files use the requested .xopp filename. Existing files are preserved.",
+    inputSchema: notebookInput,
+    annotations: { ...localEffect, idempotentHint: true },
+  }, (input, { signal }) => tool(async () => reply(await createNotebook(library, input, signal))));
   server.registerTool("open_notebook", {
     description: "Ask the official Xournal++ editor to open a saved notebook at a specific page.",
     inputSchema: { notebook, page: page.default(1) },

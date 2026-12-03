@@ -6,9 +6,14 @@ The desktop client starts the MCP server over stdio. Xournal++ runs independentl
 | --- | --- |
 | MCP server | Typed tools, notebook references, errors, PNG results, and drawing preparation |
 | Notebook library | Configured roots, bounded gzip/XML parsing, filename and typed-text search, linked asset checks |
+| Notebook authoring | Validate text and drawing elements, write native pages and layers, publish a new file without replacing an existing one |
 | Xournal++ adapter | Native PNG export and opening a saved notebook at a known page |
 | Lua plugin | Explicit capture and native edit, local page validation, editor undo |
 | Local exchange | Per-user file directory containing a snapshot journal, captures, immutable drafts, and operation outcomes |
+
+## Authoring a new notebook
+
+`create_notebook` uses the same page coordinate system as a live drawing. It assembles native gzip XML with named layers, positioned text blocks and vector strokes. A filled polygon serializes as a closed native pen stroke with fill. The server validates the complete input before publish and links a complete temporary file into a configured notebook root. Identical retries reuse the file; a different request with the same filename returns a conflict.
 
 ## On-disk exchange
 
@@ -24,4 +29,4 @@ Server startup prunes old exchange files. The Lua plugin uses the shipped editor
 
 ## Verification
 
-Run `npm test` to check search, linked assets, drawing validation, MCP stdio and draft idempotency. Set `XOURNALPP_TEST_EXECUTABLE` to exercise actual rendering in the official editor as well. See [the manual verification procedure](verification.md).
+Run `npm test` to check search, linked assets, drawing validation, native authoring, MCP stdio and idempotent retries. Set `XOURNALPP_TEST_EXECUTABLE` to exercise actual rendering in the official editor as well. See [the manual verification procedure](verification.md).
