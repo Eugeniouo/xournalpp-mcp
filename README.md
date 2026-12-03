@@ -4,7 +4,9 @@
 [![Windows pilot](https://img.shields.io/github/v/release/Eugeniouo/xournalpp-mcp?include_prereleases&label=pilot)](https://github.com/Eugeniouo/xournalpp-mcp/releases)
 [![MIT](https://img.shields.io/badge/license-MIT-163c68)](LICENSE)
 
-Create editable notebooks, read handwritten pages, and add drawings or full pages in the official [Xournal++](https://github.com/xournalpp/xournalpp) editor from an AI chat.
+An open-source Model Context Protocol (MCP) server for [Xournal++](https://github.com/xournalpp/xournalpp), the handwritten note-taking and PDF annotation app. Create editable `.xopp` notebooks, read handwritten pages, and add native pen strokes, text, diagrams, or full pages from an AI chat. Designed for local MCP clients such as Codex and Claude Desktop (Windows x64 pilot).
+
+Unlike a generated screenshot, native notes remain editable in Xournal++: select individual strokes, change layers, and undo applied drawings. Use it for lecture notes, annotated diagrams, mathematics, and creative sketchbooks.
 
 [Install on Windows](#install-on-windows) · [Download v0.2.0](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.2.0) · [Reproduce the examples](examples/README.md)
 
