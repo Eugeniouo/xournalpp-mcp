@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "xournalpp-mcp",
   "display_name": "Xournal++ MCP",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Search, read and annotate notebooks in the official Xournal++ editor.",
   "author": {
     "name": "Xournal++ MCP contributors"

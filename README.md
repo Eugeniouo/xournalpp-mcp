@@ -1,27 +1,31 @@
 # Xournal++ MCP
 
 [![CI](https://github.com/Eugeniouo/xournalpp-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/Eugeniouo/xournalpp-mcp/actions/workflows/ci.yml)
-[![GitHub release](https://img.shields.io/github/v/release/Eugeniouo/xournalpp-mcp?include_prereleases&label=pilot)](https://github.com/Eugeniouo/xournalpp-mcp/releases)
-[![MIT license](https://img.shields.io/badge/license-MIT-163c68)](LICENSE)
+[![Windows pilot](https://img.shields.io/github/v/release/Eugeniouo/xournalpp-mcp?include_prereleases&label=pilot)](https://github.com/Eugeniouo/xournalpp-mcp/releases)
+[![MIT](https://img.shields.io/badge/license-MIT-163c68)](LICENSE)
 
-Search your notebooks from an AI chat, read a handwritten page, and turn a proposed diagram into editable strokes and labels in the official [Xournal++](https://github.com/xournalpp/xournalpp) editor.
+Create editable notebooks, read handwritten pages and apply drawings in the official [Xournal++](https://github.com/xournalpp/xournalpp) editor from an AI chat.
 
-> Find my Kirchhoff notes, read the first page, and prepare a diagram showing the current direction.
+[Download the Windows ZIP or Claude Desktop bundle](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.2.0) · [Install](#install-on-windows) · [Reproduce the examples](examples/README.md)
 
-**Windows x64 pilot for Xournal++ 1.3.8.** The MCP server runs locally. Confirm drawings on the open page in Xournal++.
+## Editable examples
 
-[Download the Windows ZIP or Claude Desktop bundle](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.1.0)
+| Constrained extrema · multivariable calculus | Leaf anatomy · botany |
+| --- | --- |
+| [![Contour plot for a constrained optimization problem](docs/images/lagrange-multipliers-1.png)](docs/images/lagrange-multipliers-1.png) | [![Layered cross-section of a leaf, with a vascular bundle and stomatal pore](docs/images/leaf-anatomy-1.png)](docs/images/leaf-anatomy-1.png) |
+| [Download .xopp](https://raw.githubusercontent.com/Eugeniouo/xournalpp-mcp/main/examples/lagrange-multipliers.xopp) · [Page 2 preview](docs/images/lagrange-multipliers-2.png) | [Download .xopp](https://raw.githubusercontent.com/Eugeniouo/xournalpp-mcp/main/examples/leaf-anatomy.xopp) · [Page 2 preview](docs/images/leaf-anatomy-2.png) |
 
-## Quick start on Windows
+Each notebook has two pages. The gallery script sends reproducible requests to the MCP server and exports every page through Xournal++. In the downloaded files, text and figures are native Xournal++ elements on named layers. [Source and sample prompts](examples/README.md)
 
-1. Install [Xournal++ 1.3.8](https://github.com/xournalpp/xournalpp/releases/tag/v1.3.8) and [Node.js 22.13 or newer](https://nodejs.org/en/download). Download and extract the Windows ZIP from [Releases](https://github.com/Eugeniouo/xournalpp-mcp/releases).
-2. Run `install-plugin.ps1` from the extracted folder, or copy `plugin/XournalppMcp` into `%LOCALAPPDATA%\xournalpp\plugins`. Open Xournal++, enable **XournalppMcp** under **Plugin → Plugin Manager**, and restart Xournal++.
-3. Connect the server in your desktop client using one of the options below. Choose a folder of `.xopp` files. The release also contains a two-page sample in `examples`.
-4. Search from chat. To work with an open page, select **Plugin → Xournal++ MCP: Share current page**. When the chat returns a drawing preview, select **Xournal++ MCP: Apply drawing** and confirm the named page and layer.
+## Install on Windows
+
+1. Install [Xournal++ 1.3.8](https://github.com/xournalpp/xournalpp/releases/tag/v1.3.8) and [Node.js 22.13 or newer](https://nodejs.org/en/download). Extract the Windows ZIP from the release.
+2. To edit an open page, run `install-plugin.ps1` from the extracted folder, or copy `plugin/XournalppMcp` into `%LOCALAPPDATA%\xournalpp\plugins`. Enable **XournalppMcp** under **Plugin → Plugin Manager** and restart Xournal++.
+3. Connect the server in your desktop client. Choose an absolute notebook folder. You can use the extracted `examples` folder to start.
 
 ### Codex in the ChatGPT desktop app
 
-In **Settings → MCP servers**, add a **stdio** server. Use `node` as its command and pass these arguments separately. Use absolute paths for your installation and notebook folder.
+In **Settings → MCP servers**, add a **stdio** server. Use `node` as its command and pass these arguments separately.
 
 ```text
 C:\Tools\xournalpp-mcp\dist\cli.js
@@ -31,53 +35,46 @@ C:\Users\you\Documents\Notebooks
 C:\Program Files\Xournal++\bin\xournalpp-wrapper.exe
 ```
 
-The same arguments work with [Codex's MCP configuration](https://learn.chatgpt.com/docs/extend/mcp?surface=cli). Adjust the executable path to match your installation or portable folder. Repeat `--root` to allow another folder.
+Use the installed Xournal++ wrapper path on your machine. Repeat `--root` to allow another folder. The same arguments work in the [Codex MCP configuration file](https://learn.chatgpt.com/docs/extend/mcp?surface=cli).
 
 ### Claude Desktop
 
-Install the Windows `.mcpb` from [Releases](https://github.com/Eugeniouo/xournalpp-mcp/releases) under **Settings → Desktop app → Extensions → Advanced settings → Install Extension**. Select your notebook folder and the Xournal++ executable. Install the Xournal++ Lua plugin from the ZIP as described above. The [Claude Desktop guide](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop) explains the extension settings.
+Install the Windows `.mcpb` under **Settings → Desktop app → Extensions → Advanced settings → Install Extension**. Select the notebook folder and Xournal++ executable when prompted. The optional Lua plugin for live edits comes in the ZIP. [Claude Desktop extension guide](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop)
 
-If your Claude Desktop build or workspace disallows custom bundles, use its local MCP JSON configuration where enabled. Set the command to your installed `node` executable and use the same argument array shown for Codex.
+If your workspace uses a local MCP JSON configuration, set the command to your installed Node.js executable and use the same argument array as the Codex example.
 
-## Try it with the sample
+## Work from chat
 
-Use the release's `examples` folder as the notebook root. In chat, ask to find **Kirchhoff**, open the result on page 1, and explain what is written there. In Xournal++, share that page. Then ask for a small labeled arrow and apply the preview inside Xournal++.
-
-## What the pilot supports
-
-| You want to | Available behavior |
+| Task | How it works |
 | --- | --- |
-| Find a note | Search configured folders by filename and typed Xournal++ text. Results identify matching pages. |
-| Read the handwriting | View a saved page as a PNG, or share an open page with completed unsaved strokes. The chat model interprets the image. |
-| Review and draw | Preview lines, arrows, simple shapes and text, then apply them as native items on the selected layer. |
-| Recover an edit | Undo the text and stroke batches in Xournal++. If the page changed after sharing, the plugin requests a fresh capture. |
+| Create a notebook | `create_notebook` saves a new `.xopp` with editable text, strokes, filled polygons and named layers. It reports a conflict if a different file already uses the name. |
+| Find and read notes | Search filenames or typed note text. Read page images to interpret handwriting and PDF backgrounds. |
+| Edit an open page | Choose **Plugin → Xournal++ MCP: Share current page**. Ask the assistant for a drawing, then choose **Apply drawing** in Xournal++ to confirm the named page and layer. Use the editor's Undo to remove the inserted batches. |
 
-The pilot reads standard gzip `.xopp` notebooks. Search coverage includes filenames and typed note text. Handwriting and the PDF background are available in page images. The assistant receives those images only when it calls the corresponding tool. If your assistant uses a cloud model, the client can process that content in the cloud.
+Try searching the example folder for **Kirchhoff** and ask the assistant to show page 1. For a new notebook, ask for a two-page explanation with a labeled figure and an explicit filename.
 
-## Example result
+The pilot reads standard gzip `.xopp` files. The assistant receives the pages it requests. Its model provider can process those pages in the cloud when your client uses a cloud model.
 
-This image is an export from Xournal++ after applying a pilot drawing to the synthetic notebook.
-
-<img src="docs/images/pilot-result.png" alt="A native Xournal++ note with a blue rectangle, arrow, and editable label" width="360">
-
-## Compatibility
+## Verification
 
 | Surface | Verification |
 | --- | --- |
-| Xournal++ 1.3.8 on Windows x64 | Native rendering, capture of unsaved ink, editable drawing, save, Undo, and rejection after switching pages. |
-| Codex | The local app server discovered all six tools. The protocol test exercised the workflow through the MCP SDK. |
-| Claude Desktop | The Windows MCPB manifest was validated. The server inside the extracted bundle passed a protocol smoke test. Interactive verification remains open. |
-| macOS and Linux | The server test suite runs in CI. Testing the installed editor and packaging other platforms remain open. |
+| Xournal++ 1.3.8 on Windows x64 | Native page previews, capture of unsaved ink, editable live drawing, Undo and stale-page rejection. The gallery notebooks were created over MCP and all four pages rendered in Xournal++. |
+| Codex | Tool discovery verified through the local app server. |
+| Claude Desktop | The Windows MCPB manifest and the server extracted from the bundle are tested. Interactive verification remains open. |
+| macOS and Linux | Server tests run in CI. The installable pilot targets Windows x64. |
 
-See [verification notes](docs/verification.md) for the exact test procedure.
+See [verification notes](docs/verification.md) for the editor test and known redraw behavior.
 
 ## Troubleshooting
 
-- **The assistant cannot find my notebook.** Check that its folder is configured as a root and the file is a standard gzip `.xopp`. Search looks at filenames and typed text. Ask to read a page image to interpret handwriting.
-- **The page has text but no preview.** Check the Xournal++ executable path and any PDF or image background. Add the background folder to the allowed roots when you want to expose it.
-- **The drawing can no longer be applied.** Share the intended page again if it changed, another page was shared, or more than 15 minutes have passed.
+- **Search missed a handwritten word.** Search covers filenames and typed text. Open a page image for handwriting.
+- **Text is available but the preview fails.** Check the executable path and linked PDF or image. Configure its folder as an allowed root if you want to include that background.
+- **A drawing expired or the page changed.** Share the intended page again, then ask for a new preview.
 
 ## Development
+
+From a checkout of this repository:
 
 ```powershell
 npm ci
@@ -85,6 +82,6 @@ npm run check
 npm test
 ```
 
-The [architecture notes](docs/architecture.md) explain access and draft handling. The [verification guide](docs/verification.md) lists the GUI workflow and edge cases. See [Contributing](CONTRIBUTING.md) for changes and bug reports.
+[Architecture](docs/architecture.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
 
-This is an independent MIT-licensed project for the official Xournal++ editor.
+An independent project for the official Xournal++ editor.
