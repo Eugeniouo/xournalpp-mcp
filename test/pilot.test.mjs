@@ -2,6 +2,7 @@ import { strict as assert } from "node:assert";
 import { appendFile, mkdir, readFile, symlink, utimes, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
@@ -9,6 +10,7 @@ import { Library, decodeNotebook } from "../dist/notebooks.js";
 import { Bridge } from "../dist/bridge.js";
 import { stagePreview } from "../dist/preview-input.js";
 import { drawItem, drawing } from "../dist/drawing.js";
+import { importPage } from "../dist/insert-page.js";
 import { document, fixture, id, image, notebook } from "./support.mjs";
 
 function output(result) {
@@ -132,7 +134,9 @@ test("MCP stdio workflow ships page and preview images and refuses conflicting d
   t.after(() => client.close());
   await client.connect(transport);
   const list = await client.listTools();
-  assert.ok(list.tools.some((entry) => entry.name === "prepare_drawing"));
+  for (const name of ["prepare_drawing", "create_notebook", "prepare_insert_page"]) {
+    assert.equal(list.tools.find((entry) => entry.name === name)?.annotations?.readOnlyHint, false);
+  }
   const call = (name, args = {}) => client.callTool({ name, arguments: args });
   assert.equal(output(await call("search_notebooks", { query: "Kirchhoff" })).matches[0].page, 1);
   assert.equal(output(await call("read_page", { notebook: "1:demo.xopp", page: 1, image: false })).text, "Kirchhoff notes");
@@ -151,6 +155,55 @@ test("MCP stdio workflow ships page and preview images and refuses conflicting d
   await writeFile(join(bridge, id + ".status"), "applied\n");
   assert.equal(output(await call("get_drawing_status", { captureId: id })).status, "applied");
   assert.equal((await call("prepare_drawing", request)).isError, true);
+});
+
+test("insertion stages a dense native page and preserves its fill and layers", async (t) => {
+  const root = await fixture(t);
+  const bridge = new Bridge(root);
+  const source = await decodeNotebook(fileURLToPath(new URL("../examples/energy.xopp", import.meta.url)), "1:energy.xopp");
+  const page = importPage(source.xml, 1);
+  assert.equal(page.layers.length, 5);
+  assert.ok(page.layers.flatMap((layer) => layer.groups.flat()).some((item) => item.fill === 255));
+  await writeFile(join(root, "snapshot.ready"), id + "\n");
+  const capture = (version) => [version, id, "2", "200", "300", "0", "556e7469746c6564"].join("\t") + "\n";
+  await writeFile(join(root, id + ".capture"), capture("1"));
+  await writeFile(join(root, id + ".png"), image);
+  await assert.rejects(bridge.prepareInsertion(id, "Energy", page, async () => image), /Update the Xournal/);
+  await writeFile(join(root, id + ".capture"), capture("2"));
+  await assert.rejects(bridge.prepareInsertion(id, "Energy", page, async () => {
+    throw new Error("Preview failed");
+  }), /Preview failed/);
+  assert.equal(await bridge.status(id), "not_prepared");
+  const { data, strokes, rendition } = await bridge.prepareInsertion(id, "Energy", page, async () => image);
+  assert.equal(data.saved, false);
+  assert.equal(data.page, 2);
+  assert.equal(strokes, 1_230);
+  assert.equal(rendition, image);
+  const draft = await readFile(join(root, id + ".draft"), "utf8");
+  assert.equal(draft.split("\n").filter((line) => line.startsWith("ink\t")).length, 1_230);
+  assert.equal(draft.split("\n").filter((line) => line.startsWith("layer\t")).length, 5);
+  assert.equal(await bridge.status(id), "pending");
+  await bridge.prepareInsertion(id, "Energy", page, async () => image);
+  await assert.rejects(bridge.prepareInsertion(id, "Different", page, async () => image), /another/);
+  assert.equal(await readFile(join(root, id + ".draft"), "utf8"), draft);
+});
+
+test("page imports check the selected page and preserve interleaved native elements", () => {
+  const fixture = '<page width="200" height="300"><background type="solid" color="#ffffffff" style="plain"/>' +
+    '<layer name="Ink"><stroke tool="pen" color="#111111ff" width="0.2" fill="200">4 5 6 7</stroke>' +
+    '<text font="Sans" size="12" x="20" y="30" color="#111111ff">Fixed &amp; layered\nПример</text>' +
+    '<stroke tool="pen" color="#111111ff" width="0.2 0.1 0.4">4 5 8 9 10 8</stroke></layer></page>';
+  const xml = '<xournal><page><background type="pdf"/></page>' + fixture + '</xournal>';
+  const selected = importPage(xml, 2);
+  const items = selected.layers[0].groups.flat();
+  assert.deepEqual(items.map((item) => item.type), ["stroke", "text", "stroke"]);
+  assert.equal(items[1].text, "Fixed & layered\nПример");
+  assert.equal(items[0].fill, 200);
+  assert.deepEqual(items[2].pressure, [0.1, 0.4]);
+  assert.throws(() => importPage(xml, 1), /unsupported size|solid background/);
+  assert.throws(() => importPage(xml.replace('fill="200"', 'fill="3.5"'), 2), /fill opacity/);
+  assert.throws(() => importPage(xml.replace("</layer>", "<image/></layer>"), 2), /unsupported source page element/i);
+  assert.throws(() => importPage(xml.replace("4 5 6 7", "4 5 6 701"), 2), /coordinate/);
 });
 
 test("MCP authors an editable notebook and safely retries without overwriting", async (t) => {
@@ -242,4 +295,30 @@ test("official Xournal++ renders a notebook with a staged linked PDF", {
   assert.equal(output(result).pdfPage, 1);
   assert.equal(output(result).imageAvailable, true, JSON.stringify(result.structuredContent));
   assert.equal(result.content[1].mimeType, "image/png");
+});
+
+test("MCP renders an authored page natively before it publishes the insertion draft", {
+  skip: !process.env.XOURNALPP_TEST_EXECUTABLE, timeout: 45_000,
+}, async (t) => {
+  const root = await fixture(t);
+  const bridge = join(root, "bridge");
+  await mkdir(bridge);
+  await writeFile(join(bridge, "snapshot.ready"), id + "\n");
+  await writeFile(join(bridge, id + ".capture"), ["2", id, "3", "200", "300", "1", "546172676574"].join("\t") + "\n");
+  await writeFile(join(bridge, id + ".png"), image);
+  const client = new Client({ name: "insert-render-test", version: "1.0.0" });
+  t.after(() => client.close());
+  await client.connect(new StdioClientTransport({ command: process.execPath, stderr: "pipe", args: [
+    "dist/cli.js", "--root", root, "--xournal", process.env.XOURNALPP_TEST_EXECUTABLE, "--bridge-dir", bridge,
+  ] }));
+  const result = await client.callTool({ name: "prepare_insert_page", arguments: {
+    captureId: id, description: "Test page", source: { type: "authored", page: {
+      width: 350, height: 450, background: "#fdf9ed",
+      layers: [{ name: "Notes", items: [{ type: "text_block", at: [50, 50], text: "Native\ntext" }] }],
+    } },
+  } });
+  assert.equal(output(result).status, "pending");
+  assert.equal(output(result).destinationPage, 4);
+  assert.equal(result.content[1].mimeType, "image/png");
+  assert.match(await readFile(join(bridge, id + ".draft"), "utf8"), /\nlayer\t.+\nlabel\t/);
 });

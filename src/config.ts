@@ -49,4 +49,5 @@ export async function registerBridge(directory: string): Promise<void> {
   await mkdir(directory, { recursive: true, mode: 0o700 });
   // The plugin can read the directory once a client or the installer initializes it.
   await writeFile(join(directory, "protocol-v1"), "xournalpp-mcp\n", { mode: 0o600 });
+  await writeFile(join(directory, "protocol-v2"), "xournalpp-mcp\n", { mode: 0o600 });
 }

@@ -8,6 +8,8 @@ Use the included two-page sample or a copy of a notebook you are willing to edit
 4. Check that the drawing appears and can be selected. Use Undo once for labels and again for strokes. Verify the original marks remain.
 5. Share again and request another drawing. Switch to page 2 before confirming. The plugin should reject the draft. Repeat with a new stroke made after sharing page 1.
 6. With a pending drawing, close and reopen the editor. The previous capture cannot be applied in the new editor session.
+7. Open a saved copy of a multi-page notebook. Share the first page and request insertion of page 1 from `energy.xopp`. Verify the preview, destination page and stroke count. Choose **Plugin → Xournal++ MCP: Insert prepared page** and confirm. Check that the original second page moved to position three with its contents intact. Inspect the named layers and a filled stroke, save, and reopen the result.
+8. Share again, prepare another insertion and edit the shared page before confirming. The plugin should report a stale destination and leave the page count unchanged. Repeat the full insertion flow and use native Undo to remove the inserted layers and page.
 
 Repeat with the Codex and Claude Desktop setup paths. Record the editor version, OS, and client version when reporting results. The automated stdio tests use the official MCP client SDK.
 
@@ -15,6 +17,8 @@ Repeat with the Codex and Claude Desktop setup paths. Record the editor version,
 
 On Windows with Xournal++ 1.3.8 x64 we verified native CLI rendering, Lua capture including unsaved ink, preparing a draft over MCP stdio, adding and saving the native drawing, Undo of both batches, and rejection after switching pages. In the isolated integration run a test driver invoked the plugin confirmation callback. The production plugin displays a confirmation dialog. Xournal++ 1.3.8 sometimes retained the old canvas rendering after insertion even though the thumbnail and saved file contained the new drawing.
 
-The gallery creates both example notebooks by calling `create_notebook` over stdio and renders all four pages through native Xournal++ 1.3.8. The authoring integration test verifies named layers, filled strokes, Unicode text, duplicate requests and filename conflicts.
+For full-page insertion, an isolated Xournal++ run shared page 1 of a two-page notebook, prepared Energy through MCP, and invoked the same confirmation callback the dialog uses. The saved notebook retained both original pages and had 1,230 imported strokes between them, on five content layers plus the paper layer. The PNG preview and the inserted page's native export matched visually. Separate runs checked pressure widths, multiline text, native Undo, and rejection after adding ink to a shared page.
 
-The SDK integration test exercises the same stdio server bundled for desktop clients. Codex app-server discovered the pilot tools on Windows. The Claude Desktop extension manifest is validated when packaging and the extracted bundle passed a protocol smoke test. Interactive desktop-client sessions and an installed macOS editor remain to be verified.
+The gallery creates the calculus and botany notebooks by calling `create_notebook` over stdio. It checks their native rendering and exports the Energy preview. Integration tests cover named layers, filled strokes, Unicode text, duplicate requests, filename conflicts and staging the 1,230-stroke Energy page.
+
+The SDK integration test checks the write tools' annotations through the same stdio server bundled for desktop clients. Run `node scripts/check-codex-tools.mjs` to check the catalog of a fresh local Codex app-server. This is separate from tool availability in a given chat. The Claude Desktop extension manifest is validated when packaging and the extracted bundle passed a protocol smoke test. Interactive Claude Desktop sessions and an installed macOS editor remain to be verified.
