@@ -6,9 +6,7 @@
 
 Create editable notebooks, read handwritten pages, and add drawings or full pages in the official [Xournal++](https://github.com/xournalpp/xournalpp) editor from an AI chat.
 
-[Download the Windows ZIP or Claude Desktop bundle](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.2.0) · [Install](#install-on-windows) · [Reproduce the examples](examples/README.md)
-
-Full-page insertion is available from this checkout. Build the server with `npm ci` and `npm run build`, and install the matching Lua plugin with `scripts/install-plugin.ps1`.
+[Install on Windows](#install-on-windows) · [Download v0.2.0](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.2.0) · [Reproduce the examples](examples/README.md)
 
 ## Editable example
 
@@ -22,29 +20,59 @@ The page has 1,230 native pen strokes across five named layers. The lettering tr
 
 ## Install on Windows
 
-1. Install [Xournal++ 1.3.8](https://github.com/xournalpp/xournalpp/releases/tag/v1.3.8) and [Node.js 22.13 or newer](https://nodejs.org/en/download). Extract the Windows ZIP from the release.
-2. To edit an open page, run `install-plugin.ps1` from the extracted folder, or copy `plugin/XournalppMcp` into `%LOCALAPPDATA%\xournalpp\plugins`. Enable **XournalppMcp** under **Plugin → Plugin Manager** and restart Xournal++.
-3. Connect the server in your desktop client. Choose an absolute notebook folder. You can use the extracted `examples` folder to start.
+Install [Xournal++ 1.3.8 for Windows x64](https://xournalpp.github.io/installation/windows/) using the EXE installer. The server runs locally over STDIO, so use a desktop client on the same PC.
+
+The v0.2.0 downloads support searching, reading, creating notebooks and drawing on an open page. [Build from this branch](#build-from-source-for-full-page-insertion) to insert full pages.
 
 ### Codex in the ChatGPT desktop app
 
-In **Settings → MCP servers**, add a **stdio** server. Use `node` as its command and pass these arguments separately.
+Install [Node.js 22.13 or newer](https://nodejs.org/en/download). Download `xournalpp-mcp-0.2.0-win-x64.zip` from the [release assets](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.2.0#assets) and extract it to a folder you can keep.
 
-```text
-C:\Tools\xournalpp-mcp\dist\cli.js
---root
-C:\Users\you\Documents\Notebooks
---xournal
-C:\Program Files\Xournal++\bin\xournalpp-wrapper.exe
+**Ask Codex to set it up.** Use this prompt in a local Windows Codex session with terminal access and permission to install files and update MCP settings.
+
+> Set up Xournal++ MCP on this Windows PC using this README. Use the v0.2.0 Windows ZIP and its examples folder. Check for Xournal++ and Node.js, register the server, and verify that Codex can list its tools. Tell me which app steps are left.
+
+If you want to edit open pages, also ask Codex to copy the Lua plugin. Enable it in Xournal++ and restart the editor.
+
+**Set it up yourself.** If the `codex` command is available, run the following in PowerShell from the extracted folder.
+
+```powershell
+$server = (Resolve-Path '.\dist\cli.js').Path
+$notebooks = (Resolve-Path '.\examples').Path
+$editor = 'C:\Program Files\Xournal++\bin\xournalpp-wrapper.exe'
+codex mcp add xournalpp -- (Get-Command node.exe).Source $server --root $notebooks --xournal $editor
+codex mcp get xournalpp
 ```
 
-Use the installed Xournal++ wrapper path on your machine. Repeat `--root` to allow another folder. The same arguments work in the [Codex MCP configuration file](https://learn.chatgpt.com/docs/extend/mcp?surface=cli).
+If you installed Xournal++ elsewhere, set `$editor` to the wrapper in its `bin` folder. To use your own notebooks, give `--root` the absolute path to an existing folder. Repeat `--root` for each additional folder you want the assistant to access.
+
+You can also configure the server in **Settings → MCP servers → Add server**. Name it `xournalpp`, choose **STDIO** and set the command to the path shown by `(Get-Command node.exe).Source`. Enter the absolute path to `dist\cli.js`, `--root`, your notebook folder, `--xournal`, and the full path to `xournalpp-wrapper.exe` as five separate arguments in that order. Save and select **Restart**. If you used the CLI, restart the desktop app to load the shared configuration. [Codex MCP guide](https://learn.chatgpt.com/docs/extend/mcp?surface=app#connect-codex-to-an-mcp-server)
 
 ### Claude Desktop
 
-Install the Windows `.mcpb` under **Settings → Desktop app → Extensions → Advanced settings → Install Extension**. Select the notebook folder and Xournal++ executable when prompted. The optional Lua plugin for live edits comes in the ZIP. [Claude Desktop extension guide](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop)
+Download `xournalpp-mcp-0.2.0-win-x64.mcpb` from the [release assets](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.2.0#assets). In **Settings → Desktop app**, select **Manage** next to **Extensions**, then choose **Advanced settings → Install Extension** and select the `.mcpb`. When prompted, choose your notebook folder and `xournalpp-wrapper.exe` from the Xournal++ `bin` folder. Desktop extensions can use Claude Desktop's built-in Node.js runtime. For a sample notebook or the live editing plugin, extract the Windows ZIP as well. [Claude Desktop extension guide](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop)
 
-If your workspace uses a local MCP JSON configuration, set the command to your installed Node.js executable and use the same argument array as the Codex example.
+For manual setup with `claude_desktop_config.json`, extract the Windows ZIP, use the full path to your Node.js 22.13+ executable as `command`, and use the same five `args` as in the Codex setup. Restart Claude Desktop after editing the file.
+
+### Check the connection
+
+In Codex, type `/mcp` to check the connection. In Claude Desktop, open **+ → Connectors** from the chat box. If you chose `examples` as your notebook folder, ask either client to “Find `circuits.xopp` and show me page 1.” This checks both notebook access and rendering through Xournal++.
+
+### Edit open pages
+
+Install the Lua plugin if you want to share an open page or apply edits in Xournal++. In PowerShell, run `.\install-plugin.ps1` from the extracted ZIP folder. You can also copy `plugin\XournalppMcp` into `%LOCALAPPDATA%\xournalpp\plugins`. In Xournal++, open **Plugin → Plugin Manager**, enable **XournalppMcp**, and restart the editor. [Xournal++ plugin guide](https://xournalpp.github.io/guide/plugins/plugins/#plugin-manager)
+
+### Build from source for full-page insertion
+
+With Node.js 22.13 or newer installed, run the following from the repository checkout in PowerShell.
+
+```powershell
+npm.cmd ci
+npm.cmd run build
+.\scripts\install-plugin.ps1
+```
+
+In Xournal++ enable the plugin if needed and restart the editor. Use the client setup above with `dist\cli.js` and your notebook folder from the checkout. For Claude Desktop, use the manual JSON setup with those paths. Restart the client after updating its settings.
 
 ## Work from chat
 
