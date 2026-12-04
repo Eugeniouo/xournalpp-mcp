@@ -8,7 +8,7 @@ An open-source Model Context Protocol (MCP) server for [Xournal++](https://githu
 
 Unlike a generated screenshot, native notes remain editable in Xournal++: select individual strokes, change layers, and undo applied drawings. Use it for lecture notes, annotated diagrams, mathematics, and creative sketchbooks.
 
-[Install on Windows](#install-on-windows) · [Download v0.2.0](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.2.0) · [Reproduce the examples](examples/README.md)
+[Install on Windows](#install-on-windows) · [Download v0.2.0](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.2.0) · [Reproduce the examples](examples/README.md) · [Browse on Glama](https://glama.ai/mcp/servers/Eugeniouo/xournalpp-mcp)
 
 ## Editable example
 
