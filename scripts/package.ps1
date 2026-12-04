@@ -7,6 +7,9 @@ Set-Location -LiteralPath $project
 $package = Get-Content -Raw -LiteralPath 'package.json' | ConvertFrom-Json
 $manifest = Get-Content -Raw -LiteralPath 'release/manifest.json' | ConvertFrom-Json
 if ($package.version -ne $manifest.version) { throw 'Package and MCPB manifest versions differ.' }
+$pluginVersion = (Select-String -LiteralPath 'plugin/XournalppMcp/plugin.ini' -Pattern '^version=(.+)$').Matches[0].Groups[1].Value
+if ($package.version -ne $pluginVersion) { throw 'Package and plugin versions differ.' }
+if ((node -p 'process.platform + "-" + process.arch') -ne 'win32-x64') { throw 'Build Windows x64 installers with Windows x64 Node.js.' }
 
 $destinationPath = [System.IO.Path]::GetFullPath((Join-Path $project $Destination))
 New-Item -ItemType Directory -Path $destinationPath -Force | Out-Null

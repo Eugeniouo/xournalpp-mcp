@@ -8,7 +8,7 @@ An open-source Model Context Protocol (MCP) server for [Xournal++](https://githu
 
 Unlike a generated screenshot, native notes remain editable in Xournal++: select individual strokes, change layers, and undo applied drawings. Use it for lecture notes, annotated diagrams, mathematics, and creative sketchbooks.
 
-[Install on Windows](#install-on-windows) · [Download v0.2.0](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.2.0) · [Reproduce the examples](examples/README.md) · [Browse on Glama](https://glama.ai/mcp/servers/Eugeniouo/xournalpp-mcp)
+[Install on Windows](#install-on-windows) · [Download v0.3.0](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.3.0) · [Reproduce the examples](examples/README.md) · [Browse on Glama](https://glama.ai/mcp/servers/Eugeniouo/xournalpp-mcp)
 
 ## Editable example
 
@@ -24,15 +24,15 @@ The page has 1,230 native pen strokes across five named layers. The lettering tr
 
 Install [Xournal++ 1.3.8 for Windows x64](https://xournalpp.github.io/installation/windows/) using the EXE installer. The server runs locally over STDIO, so use a desktop client on the same PC.
 
-The v0.2.0 downloads support searching, reading, creating notebooks and drawing on an open page. [Build from this branch](#build-from-source-for-full-page-insertion) to insert full pages.
+The v0.3.0 Windows ZIP and MCPB include full-page insertion. Upgrade both the server and the Lua plugin, restart Xournal++, then share the destination page. No source build is required.
 
 ### Codex in the ChatGPT desktop app
 
-Install [Node.js 22.13 or newer](https://nodejs.org/en/download). Download `xournalpp-mcp-0.2.0-win-x64.zip` from the [release assets](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.2.0#assets) and extract it to a folder you can keep.
+Install [Node.js 22.13 or newer](https://nodejs.org/en/download). Download `xournalpp-mcp-0.3.0-win-x64.zip` from the [release assets](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.3.0#assets) and extract it to a folder you can keep.
 
 **Ask Codex to set it up.** Use this prompt in a local Windows Codex session with terminal access and permission to install files and update MCP settings.
 
-> Set up Xournal++ MCP on this Windows PC using this README. Use the v0.2.0 Windows ZIP and its examples folder. Check for Xournal++ and Node.js, register the server, and verify that Codex can list its tools. Tell me which app steps are left.
+> Set up Xournal++ MCP on this Windows PC using this README. Use the v0.3.0 Windows ZIP and its examples folder. Check for Xournal++ and Node.js, register the server, and verify that Codex can list its tools. Tell me which app steps are left.
 
 If you want to edit open pages, also ask Codex to copy the Lua plugin. Enable it in Xournal++ and restart the editor.
 
@@ -52,7 +52,7 @@ You can also configure the server in **Settings → MCP servers → Add server**
 
 ### Claude Desktop
 
-Download `xournalpp-mcp-0.2.0-win-x64.mcpb` from the [release assets](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.2.0#assets). In **Settings → Desktop app**, select **Manage** next to **Extensions**, then choose **Advanced settings → Install Extension** and select the `.mcpb`. When prompted, choose your notebook folder and `xournalpp-wrapper.exe` from the Xournal++ `bin` folder. Desktop extensions can use Claude Desktop's built-in Node.js runtime. For a sample notebook or the live editing plugin, extract the Windows ZIP as well. [Claude Desktop extension guide](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop)
+Download `xournalpp-mcp-0.3.0-win-x64.mcpb` from the [release assets](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.3.0#assets). In **Settings → Desktop app**, select **Manage** next to **Extensions**, then choose **Advanced settings → Install Extension** and select the `.mcpb`. When prompted, choose your notebook folder and `xournalpp-wrapper.exe` from the Xournal++ `bin` folder. Desktop extensions can use Claude Desktop's built-in Node.js runtime. For a sample notebook or to install or update the live editing plugin, extract the matching v0.3.0 Windows ZIP as well. [Claude Desktop extension guide](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop)
 
 For manual setup with `claude_desktop_config.json`, extract the Windows ZIP, use the full path to your Node.js 22.13+ executable as `command`, and use the same five `args` as in the Codex setup. Restart Claude Desktop after editing the file.
 
@@ -64,7 +64,7 @@ In Codex, type `/mcp` to check the connection. In Claude Desktop, open **+ → C
 
 Install the Lua plugin if you want to share an open page or apply edits in Xournal++. In PowerShell, run `.\install-plugin.ps1` from the extracted ZIP folder. You can also copy `plugin\XournalppMcp` into `%LOCALAPPDATA%\xournalpp\plugins`. In Xournal++, open **Plugin → Plugin Manager**, enable **XournalppMcp**, and restart the editor. [Xournal++ plugin guide](https://xournalpp.github.io/guide/plugins/plugins/#plugin-manager)
 
-### Build from source for full-page insertion
+### Optional build from source
 
 With Node.js 22.13 or newer installed, run the following from the repository checkout in PowerShell.
 
