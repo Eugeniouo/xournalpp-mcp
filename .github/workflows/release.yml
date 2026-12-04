@@ -1,0 +1,85 @@
+name: Windows release
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['package.json', '.github/workflows/release.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-release
+  cancel-in-progress: false
+
+jobs:
+  package:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Test
+        run: |
+          npm ci
+          npm run check
+          npm test
+          npm audit --omit=dev --audit-level=high
+      - name: Package Windows ZIP and MCPB
+        run: ./scripts/package.ps1
+      - name: Verify both extracted packages
+        run: |
+          $v = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $prefix = "artifacts/xournalpp-mcp-$v-win-x64"
+          Expand-Archive "$prefix.zip" artifacts/zip-check
+          Copy-Item "$prefix.mcpb" artifacts/bundle.zip
+          Expand-Archive artifacts/bundle.zip artifacts/bundle-check
+          foreach ($dir in @('artifacts/zip-check', 'artifacts/bundle-check')) {
+            node scripts/check-release.mjs $dir
+            if ($LASTEXITCODE) { throw "Package smoke test failed: $dir" }
+            & "$dir/install-plugin.ps1" -XournalConfig (Join-Path $PWD "artifacts/plugin-check")
+            $hash = (Get-FileHash "$dir/plugin/XournalppMcp/main.lua").Hash
+            if ($hash -ne (Get-FileHash artifacts/plugin-check/plugins/XournalppMcp/main.lua).Hash) { throw 'Plugin copy mismatch' }
+          }
+          $manifest = Get-Content artifacts/bundle-check/manifest.json -Raw | ConvertFrom-Json
+          if ($manifest.version -ne $v) { throw 'MCPB version mismatch' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-installers
+          path: |
+            artifacts/*.mcpb
+            artifacts/xournalpp-mcp-*.zip
+            artifacts/SHA256SUMS.txt
+      - name: Publish verified installers
+        run: |
+          $v = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $tag = "v$v"
+          $prefix = "artifacts/xournalpp-mcp-$v-win-x64"
+          gh release view $tag 2>$null
+          if ($LASTEXITCODE -eq 0) { throw "Release $tag already exists; refusing to overwrite" }
+          gh release create $tag "$prefix.zip" "$prefix.mcpb" artifacts/SHA256SUMS.txt --target "${{ github.sha }}" --title "Xournal++ MCP $v – Editable page insertion" --notes-file "release/notes-$v.md" --prerelease
+          if ($LASTEXITCODE) { throw 'Release publication failed' }
+          $hash = (Get-FileHash "$prefix.mcpb" -Algorithm SHA256).Hash.ToLowerInvariant()
+          node scripts/update-registry.mjs $v $hash
+          if ($LASTEXITCODE) { throw 'Registry metadata update failed' }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add server.json
+          git commit -m "Update MCP Registry metadata for $tag"
+          git push origin HEAD:main
+          if ($LASTEXITCODE) { throw 'Registry metadata push failed' }
+
+  registry:
+    needs: package
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/publish-mcp-registry.yml

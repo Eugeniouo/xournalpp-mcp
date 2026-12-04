@@ -22,3 +22,7 @@ For full-page insertion, an isolated Xournal++ run shared page 1 of a two-page n
 The gallery creates the calculus and botany notebooks by calling `create_notebook` over stdio. It checks their native rendering and exports the Energy preview. Integration tests cover named layers, filled strokes, Unicode text, duplicate requests, filename conflicts and staging the 1,230-stroke Energy page.
 
 The SDK integration test checks the write tools' annotations through the same stdio server bundled for desktop clients. Run `node scripts/check-codex-tools.mjs` to check the catalog of a fresh local Codex app-server. This is separate from tool availability in a given chat. The Claude Desktop extension manifest is validated when packaging and the extracted bundle passed a protocol smoke test. Interactive Claude Desktop sessions and an installed macOS editor remain to be verified.
+
+## Release 0.3.0 acceptance
+
+The pilot verification above predates packaging 0.3.0. The release workflow tests the Windows build, installed plugin files, both extracted packages and the MCP tool catalog. Repeat steps 7–8 interactively on a clean Windows installation with the released ZIP and MCPB; interactive Claude Desktop and Codex acceptance is not implied by automated tests.
