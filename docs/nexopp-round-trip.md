@@ -1,0 +1,86 @@
+# NeXopp JVM round-trip fidelity
+
+NeXopp preserved the tested notebook content in both public MCP examples. The comparison parsed the decompressed XML before and after `Xopp.open` → `Xopp.save`. It checked ordered children, every attribute, numeric values as exact decimals, and decoded text. XML indentation, attribute order and decimal spelling were disregarded.
+
+| Input | Observed before and after |
+| --- | --- |
+| Energy | One 595.275591 × 841.889764 page, plain solid background `#fcfcfaff`. All five named layers retained their names and order, with 86, 115, 286, 740 and 3 strokes respectively. All 1,066 fill attributes, all coordinates, widths and colors matched. |
+| Circuits | Two pages of the same size, each with a plain white background, one unnamed layer, one pen stroke and one positioned text element. Stroke geometry and style, text payloads (including ×), font, size, position and color matched. |
+| Synthetic probe | Two named layers, one filled pen stroke with three distinct widths, and positioned text containing an escaped ampersand. All matched. Neither public example exercises variable widths. |
+
+Original SHA-256 values, checked again after the run on both the checkout files and isolated copies:
+
+- Energy: `88e432b2b916e006d43bbc67d62a974d345258c388abe846d69cf2c0bdd9a49c`
+- Circuits: `962f39e5b5f5e23533ffadb70e0f77c42b9c61a7a7494236083013992ca9dbbe`
+
+On Linux x86-64, OpenJDK 21.0.13+9, Kotlin/JVM 2.0.20, JUnit 4.13.2, Hamcrest Core 1.3 and Python 3.12.14: direct compilation exited 0; JUnit passed 78 format/XML tests (exit 0); each save, semantic comparison and hash check exited 0. The upstream Android build wrapper (`scripts/build.sh testDebugUnitTest`) exited 1 because its shared toolchain at `/data/android` was absent. The commands below exercise the upstream JVM source directly. The real-notebook test was excluded to keep the input scope to public examples and test fixtures. No native Xournal++ executable was available for a desktop rendering comparison. Android device/GUI and Windows GUI acceptance remain pending.
+
+## Reproduce in Bash
+
+Use an empty temporary directory with Git, curl, unzip, Java 21, Python 3 and gzip. All generated files stay outside both checkouts.
+
+```bash
+set -eu
+git clone -q https://github.com/Eugeniouo/xournalpp-mcp mcp
+git -C mcp checkout -q --detach f21321ad12d06079b86bc749e26b1227b3affb1b
+git clone -q https://github.com/bamonroe/NeXopp nexopp
+git -C nexopp checkout -q --detach bc7d9a5982e9c0db49608f2165c37aee83f6b0ba
+curl -fsSL https://github.com/JetBrains/kotlin/releases/download/v2.0.20/kotlin-compiler-2.0.20.zip -o kotlin.zip
+unzip -q kotlin.zip
+maven=https://repo.maven.apache.org/maven2
+curl -fsSL "$maven/junit/junit/4.13.2/junit-4.13.2.jar" -o junit.jar
+curl -fsSL "$maven/org/hamcrest/hamcrest-core/1.3/hamcrest-core-1.3.jar" -o hamcrest.jar
+
+cat > Run.kt <<'KT'
+import com.nexopp.format.Xopp
+import java.io.File
+fun main(args: Array<String>) {
+    val document = File(args[0]).inputStream().use { Xopp.open(it) }
+    File(args[1]).outputStream().use { Xopp.save(document, it) }
+}
+KT
+n=$PWD/nexopp/app/src
+p=$n/main/java/com/nexopp
+kotlinc/bin/kotlinc "$p/format" "$p/render/"{Pixmap,Pdf}BackgroundDomain.kt \
+  "$p/io/"{PdfStore,StoreFiles,ScratchDir}.kt "$n/test/java/com/nexopp/format" \
+  Run.kt -cp junit.jar:hamcrest.jar -d codec.jar
+cp="codec.jar:kotlinc/lib/kotlin-stdlib.jar:junit.jar:hamcrest.jar:$n/test/resources"
+tests=$(cd "$n/test/java" && find com/nexopp/format -name '*Test.kt' \
+  ! -name RealFileRoundTripTest.kt | sed 's|/|.|g;s|.kt$||')
+java -cp "$cp" org.junit.runner.JUnitCore $tests
+
+cp mcp/examples/{energy,circuits}.xopp .
+cat > probe.xml <<'XML'
+<xournal creator="Xournal++" fileversion="4"><title>Probe</title><page width="100" height="100"><background type="solid" color="#ffffffff" style="plain"/><layer name="Ink"><stroke tool="pen" color="#123456ff" width="1 2 3" fill="128">1 2 3 4 5 6</stroke></layer><layer name="Text"><text font="Sans" size="12" x="7" y="8" color="#000000ff">A &amp; B</text></layer></page></xournal>
+XML
+gzip -nc probe.xml > probe.xopp
+sha256sum mcp/examples/{energy,circuits}.xopp {energy,circuits,probe}.xopp > before
+cat > compare.py <<'PYTHON'
+from decimal import Decimal
+import gzip, sys, xml.etree.ElementTree as ET
+
+def numbers(value):
+    return tuple(map(Decimal, value.split()))
+
+def tree(e):
+    attrs = {k: numbers(v) if k in {'width','height','size','x','y','fill'} else v
+             for k, v in e.attrib.items()}
+    value = e.text or ''
+    if e.tag == 'stroke':
+        value = numbers(value)
+    elif e.tag not in {'text','title'}:
+        value = value.strip()
+    return e.tag, attrs, value, tuple(map(tree, e))
+
+def read(path):
+    with gzip.open(path) as source:
+        return tree(ET.parse(source).getroot())
+
+assert read(sys.argv[1]) == read(sys.argv[2]), sys.argv[1]
+PYTHON
+for name in energy circuits probe; do
+  java -cp "$cp" RunKt "$name.xopp" "$name.saved.xopp"
+  python3 compare.py "$name.xopp" "$name.saved.xopp"
+done
+sha256sum -c before
+```
