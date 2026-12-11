@@ -1,3 +1,4 @@
+local windows = package.config:sub(1, 1) == "\\"
 local MAX_AGE = 15 * 60
 local MAX_PNG = 8 * 1024 * 1024
 local MAX_DRAFT = 512 * 1024
@@ -475,26 +476,55 @@ local function runtime_hint()
         ". On Linux, the Xournal++ Flathub package bundles it. Use the Linux archive installer with --flatpak. Manual sharing is available."
 end
 
+-- Lua's Windows rename cannot replace an existing reply or state. GIO
+-- moves the sibling temporary file on the same volume without a copy fallback.
+local function live_message(s, name, value)
+    local path = s.dir .. "/" .. name
+    if not windows then return atomic_write(path, value) end
+    local temporary = path .. ".tmp"
+    local f = assert(io.open(temporary, "wb"))
+    local written = f:write(value)
+    local closed = f:close()
+    assert(written and closed, "Could not write live message.")
+    local src = s.gio.File.new_for_path(temporary)
+    local dest = s.gio.File.new_for_path(path)
+    assert(src:move(dest, {"OVERWRITE", "NO_FALLBACK_FOR_MOVE"}, nil, nil), "Could not publish live message.")
+end
+
 local function live_offer()
     local token = read_file(bridge_path() .. "/live-invite", 36)
     assert(token and #token == 36 and token:match("^[a-f0-9%-]+$"), "Ask your local MCP client to request live editing for this notebook first.")
     local dir = bridge_path() .. "/live-" .. token
     local offer = read_file(dir .. "/offer", 8192) or ""
-    local expires, root, file = offer:match("^(%d+)\n(/[^\n]*)\n(/[^\n]+)$")
+    local expires, root, file = offer:match("^(%d+)\n([^\n]+)\n([^\n]+)$")
     expires = tonumber(expires)
     assert(expires and os.time() < expires and expires <= os.time()+900, "Request a fresh 15-minute live grant.")
-    assert(file:sub(1,#root+1) == root .. "/" or root == "/", "File outside configured root.")
+    local sep = windows and "\\" or "/"
+    assert(windows and root:match("^%a:\\") or not windows and root:sub(1,1) == "/", "Invalid grant root.")
+    local prefix = root:sub(-1) == sep and root or root .. sep
+    assert(file:sub(1,#prefix) == prefix and #file > #prefix, "File outside configured root.")
     local glib = assert(live_glib(), runtime_hint())
-    return { dir=dir, root=root, file=file, expires=expires, glib=glib }
+    return { dir=dir, root=root, file=file, expires=expires, glib=glib, gio=windows and require("LuaGObject").Gio }
 end
 
 local function target(s)
     assert(os.time() < s.expires, "Live editing expired.")
     assert(app.getDocumentStructure().xoppFilename == s.file, "Live editing paused. Return to the authorized saved file.")
-    local prefix = ""
-    for component in s.file:gmatch("[^/]+") do
-        prefix = prefix .. "/" .. component
-        assert(component ~= "." and component ~= ".." and not s.glib.file_test(prefix, "IS_SYMLINK"), "Authorized path changed.")
+    if windows then
+        local prefix = s.file:sub(1, 2)
+        for component in s.file:sub(4):gmatch("[^\\]+") do
+            assert(not component:find('[:/<>|?*"]') and not component:match("[. ]$"), "Invalid authorized path.")
+            prefix = prefix .. "\\" .. component
+            local info = assert(s.gio.File.new_for_path(prefix):query_info(
+                "standard::is-symlink,dos::reparse-point-tag", "NOFOLLOW_SYMLINKS", nil))
+            assert(not info:get_is_symlink() and info:get_attribute_uint32("dos::reparse-point-tag") == 0, "Authorized path changed.")
+        end
+    else
+        local prefix = ""
+        for component in s.file:gmatch("[^/]+") do
+            prefix = prefix .. "/" .. component
+            assert(component ~= "." and component ~= ".." and not s.glib.file_test(prefix, "IS_SYMLINK"), "Authorized path changed.")
+        end
     end
     assert(s.glib.file_test(s.file, "IS_REGULAR"), "Authorized file unavailable.")
     local state = page_state()
@@ -515,7 +545,7 @@ local function end_live(s)
     live = nil
     -- A native edit may be complete while its acknowledgement is still in flight.
     clear_capture(s, true)
-    if read_file(s.dir .. "/state", 32) then atomic_write(s.dir .. "/state", "stopped") end
+    if read_file(s.dir .. "/state", 32) then live_message(s, "state", "stopped") end
 end
 
 local function live_tick(s)
@@ -546,7 +576,7 @@ local function live_tick(s)
         end
     end)
     if read_file(s.dir .. "/state", 32) then
-        atomic_write(s.dir .. "/reply", id .. "\t" .. (ok and "ok" or tostring(err):gsub("^.-:%d+: ", "")))
+        live_message(s, "reply", id .. "\t" .. (ok and "ok" or tostring(err):gsub("^.-:%d+: ", "")))
     end
     return true
 end
@@ -572,7 +602,7 @@ function xournalppMcpConfirmLive(button)
         assert(not live and live_offer().dir == s.dir, "Request changed. Start again.")
         target(s)
         assert(os.rename(s.dir .. "/offer", s.dir .. "/claimed"), "This grant was already claimed.")
-        atomic_write(s.dir .. "/state", "active")
+        live_message(s, "state", "active")
         live = s
         s.glib.timeout_add(0, 200, function()
             local ok, again = pcall(live_tick, s)
@@ -593,7 +623,7 @@ function xournalppMcpLiveStatus()
         if not s then
             local message = "Live editing is off."
             if package.config:sub(1, 1) == "\\" then
-                message = message .. " Live sessions currently require Linux. Use Share current page here."
+                message = message .. " Live sessions require the bundled LuaGObject runtime and a private local bridge with an ASCII path. Use Share current page for manual editing."
             else
                 message = message .. "\n" .. (live_glib() and "LuaGObject is available for " .. _VERSION .. "." or runtime_hint())
             end

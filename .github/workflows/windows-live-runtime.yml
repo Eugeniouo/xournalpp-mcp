@@ -4,14 +4,21 @@ on:
     paths:
       - '.github/workflows/windows-live-runtime.yml'
       - 'test/windows-live/**'
+      - 'test/flatpak-live.mjs'
+      - 'plugin/XournalppMcp/**'
+      - 'src/live*.ts'
+      - 'scripts/install-plugin.ps1'
 permissions:
   contents: read
 jobs:
   runtime:
     runs-on: windows-2025
-    timeout-minutes: 6
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
       - name: Probe the released Windows GTK editor
         shell: pwsh
         run: |
@@ -49,3 +56,40 @@ jobs:
             Get-Process xournalpp -ErrorAction SilentlyContinue | Stop-Process
             Start-Sleep -Seconds 2
           }
+
+      - name: Exercise the packaged plugin on the interactive Windows desktop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          npm.cmd ci
+          ./scripts/package.ps1
+          $package = "$env:RUNNER_TEMP/live-package"
+          Expand-Archive (Get-Item artifacts/*.zip).FullName $package
+          & "$package/install-plugin.ps1"
+          & "$package/install-plugin.ps1"
+          $exe = (Get-ChildItem "$env:RUNNER_TEMP/editor" -Recurse -Filter xournalpp-wrapper.exe).FullName
+          $config = "$env:LOCALAPPDATA/xournalpp"
+          $settings = [xml]'<settings><property name="pluginEnabled" value=""/></settings>'
+          $settings.settings.property.SetAttribute('value',(Get-Item "$config/plugins/XournalppMcp").FullName)
+          $settings.Save("$config/settings.xml")
+          $env:LIVE_TEST_NOTES = (New-Item -Type Directory "$env:RUNNER_TEMP/Live 測試").FullName
+          $env:XOURNALPP_MCP_BRIDGE = (New-Item -Type Directory "$env:RUNNER_TEMP/live-bridge").FullName
+          foreach ($n in @('A','B','C')) {
+            Copy-Item examples/circuits.xopp "$env:LIVE_TEST_NOTES/$n.xopp"
+          }
+          python -m pip install pywinauto==0.6.9 Pillow==11.3.0 pytesseract==0.3.13
+          if (!(Test-Path "$env:ProgramFiles/Tesseract-OCR/tesseract.exe")) { choco install tesseract --yes --no-progress }
+          $env:PATH = "$env:ProgramFiles/Tesseract-OCR;" + $env:PATH
+          foreach ($n in @('A','B')) {
+            Start-Process $exe -ArgumentList ('"{0}"' -f (Join-Path $env:LIVE_TEST_NOTES "$n.xopp"))
+            Start-Sleep -Seconds 2
+          }
+          node test/flatpak-live.mjs $package $env:LIVE_TEST_NOTES -- (Get-Command node).Source "$package/dist/cli.js" --root $env:LIVE_TEST_NOTES --xournal $exe
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: synthetic-live-checkpoint
+          path: live-checkpoint.png
+          if-no-files-found: ignore
+          retention-days: 1

@@ -1,0 +1,87 @@
+"""Operate the synthetic Xournal++ windows by process, including their GTK dialogs."""
+import os
+from pathlib import Path
+import re
+import sys
+import time
+
+import pytesseract
+import win32clipboard
+import win32gui
+from pywinauto import Desktop, mouse
+from pywinauto.keyboard import send_keys
+
+desktop = Desktop(backend='win32')
+
+
+def window_for(pid):
+    windows = [w for w in desktop.windows(process=int(pid)) if 'Xournal++' in w.window_text()]
+    assert len(windows) == 1, [w.window_text() for w in windows]
+    return windows[0]
+
+
+def click(window, phrase):
+    for _ in range(4):
+        image = window.capture_as_image()
+        data = pytesseract.image_to_data(image.resize((image.width*2, image.height*2)),
+                                        config='--psm 11', output_type=pytesseract.Output.DICT)
+        tokens = [(re.sub('[^a-z0-9]', '', s.lower()), i) for i, s in enumerate(data['text']) if s.strip()]
+        words = phrase.lower().split()
+        for j in range(len(tokens)-len(words), -1, -1):
+            if [word for word, _ in tokens[j:j+len(words)]] == words:
+                i = tokens[j][1]
+                rect = window.rectangle()
+                mouse.click(coords=(rect.left + (2*data['left'][i]+data['width'][i])//4,
+                                    rect.top + (2*data['top'][i]+data['height'][i])//4))
+                time.sleep(.45)
+                return
+        time.sleep(.4)
+    image.save('live-checkpoint.png')
+    raise RuntimeError(f'{phrase} absent in {window.window_text()}: {tokens}')
+
+
+def main(pid, *labels):
+    assert os.environ.get('RUNNER_ENVIRONMENT') == 'github-hosted'
+    if pid == 'identify':
+        window = desktop.window(title_re='.*' + re.escape(labels[0]) + r' - Xournal\+\+.*')
+        window.wait('visible', timeout=30)
+        print(window.process_id())
+        return
+    window = window_for(pid)
+    window.set_focus()
+    window.maximize()
+    if labels == ('File', 'Save'):
+        send_keys('^s')
+    elif labels == ('Edit', 'Undo: Insert elements'):
+        send_keys('^z')
+    elif labels == ('File', 'New'):
+        # Switch the owner to a separate saved notebook as well as testing the
+        # other process already showing B.xopp. C is an untouched copy of B.
+        send_keys('^o')
+        time.sleep(.6)
+        send_keys('^l')
+        time.sleep(.4)
+        win32clipboard.OpenClipboard()
+        try:
+            win32clipboard.EmptyClipboard()
+            win32clipboard.SetClipboardText(str(Path(os.environ['LIVE_TEST_NOTES'])/'C.xopp'))
+        finally:
+            win32clipboard.CloseClipboard()
+        send_keys('^a^v{ENTER}')
+        for _ in range(50):
+            if 'C.xopp' in window_for(pid).window_text():
+                return
+            time.sleep(.2)
+        raise AssertionError('Owner did not open C.xopp')
+    else:
+        assert labels[0] == 'Plugin'
+        click(window, 'plugin')
+        click(window, labels[1].removeprefix('Xournal++ MCP: '))
+        if len(labels) == 3:
+            dialog = desktop.window(handle=win32gui.GetForegroundWindow())
+            assert dialog.process_id() == int(pid)
+            click(dialog, labels[2])
+
+
+if __name__ == '__main__':
+    main(*sys.argv[1:])

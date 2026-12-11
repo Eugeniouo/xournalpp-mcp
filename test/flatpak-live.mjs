@@ -24,7 +24,8 @@ for (let i = 0; i < separator; i++) {
 const [command, ...args] = registration.slice(separator + 1);
 const client = new Client({ name: "flatpak-acceptance", version: "1" });
 const call = (name, args = {}) => client.callTool({ name, arguments: args });
-const ui = (...args) => execFileSync("/usr/bin/python3", ["test/flatpak-ui.py", ...args], { encoding: "utf8" }).trim();
+const windows = process.platform === "win32";
+const ui = (...args) => execFileSync(windows ? "python" : "/usr/bin/python3", [windows ? "test/windows-live/ui.py" : "test/flatpak-ui.py", ...args], { encoding: "utf8" }).trim();
 const owner = ui("identify", "A.xopp");
 const other = ui("identify", "B.xopp");
 assert.match(owner, /^\d+$/);
@@ -63,10 +64,12 @@ try {
   assert.equal(unapproved.content[0].text, "Approve Start live editing in the editor first.");
   menu("Plugin", "Xournal++ MCP: Start live editing", "Start live editing");
   ui(other, "Plugin", "Xournal++ MCP: Stop live editing");
-  let firstEditImage;
+  let firstEditImage, previousId;
   for (let n = 1; n <= 2; n++) {
     const page = await call("read_live_page");
     assert.equal(page.structuredContent?.notebook, "A.xopp", page.content[0].text);
+    assert.notEqual(page.structuredContent.captureId, previousId);
+    previousId = page.structuredContent.captureId;
     if (n === 2) firstEditImage = page.content.find(part => part.type === "image")?.data;
     const applied = await call("apply_live_drawing", {
       captureId: page.structuredContent.captureId, description: "Synthetic GUI acceptance",
@@ -100,6 +103,7 @@ try {
   assert.deepEqual(stopped.content, [{ type: "text", text: "Live editing stopped or expired. Request a new grant." }]);
   assert.deepEqual(await readFile(file), savedA);
   assert.deepEqual(await readFile(otherFile), originalB);
+  if (windows) assert.deepEqual(await readFile(join(root, "C.xopp")), originalB);
   console.log("Two distinct editors, file-scoped approval, two native labels, Undo, paused read/apply, Stop and saved notebook bytes verified");
 } finally {
   await client.close();
