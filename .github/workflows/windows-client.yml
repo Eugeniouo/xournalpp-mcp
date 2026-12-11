@@ -1,0 +1,31 @@
+name: Windows client acceptance
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/windows-client.yml'
+      - 'test/windows-client.*'
+      - 'scripts/setup-gemini.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  synthetic-vault:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: npm ci
+      - name: Run synthetic vault check
+        shell: pwsh
+        run: ./test/windows-client.ps1
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled()
+        with:
+          name: synthetic-embed
+          path: artifacts/*.png
+          if-no-files-found: warn
