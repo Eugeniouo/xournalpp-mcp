@@ -39,8 +39,8 @@ Download "$source/styles.css" "$plugin/styles.css" '82299147c660da136adf4bfb28b3
 @{autoExport=$true; xournalppPath=('"'+$editor+'"')} | ConvertTo-Json | Set-Content "$plugin/data.json"
 '["xournalpp"]' | Set-Content "$vault/.obsidian/community-plugins.json"
 '![[Lecture A.pdf]]' | Set-Content "$vault/Index.md"
-$profile = (New-Item -ItemType Directory "$work/profile").FullName
-@{vaults=@{ synthetic=@{path=$vault; ts=1; open=$true} }} | ConvertTo-Json -Depth 4 | Set-Content "$profile/obsidian.json"
+$profile = (New-Item -ItemType Directory -Force "$work/appdata/obsidian").FullName
+@{vaults=@{ '0123456789abcdef'=@{path=$vault; ts=1; open=$true} }} | ConvertTo-Json -Depth 4 | Set-Content "$profile/obsidian.json"
 Download 'https://github.com/obsidianmd/obsidian-releases/releases/download/v1.15.1/Obsidian-1.15.1.exe' "$work/installer.exe" '218c7d30acc065355ce94719dd996d5e2a2347cde3811ea5dc29380583f02b58'
 $install = Start-Process "$work/installer.exe" -ArgumentList "/S /currentuser /D=$work/obsidian" -PassThru -Wait
 if ($install.ExitCode) { throw "Obsidian setup failed: $($install.ExitCode)" }

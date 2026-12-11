@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
@@ -6,22 +8,16 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 
 const [work, screenshot] = process.argv.slice(2);
-const { _electron } = createRequire(join(work, 'driver', 'package.json'))('playwright-core');
+const { chromium } = createRequire(join(work, 'driver', 'package.json'))('playwright-core');
 const vault = join(work, 'Vault école');
 const settings = JSON.parse(await readFile(join(work, 'package/gemini-project/.gemini/settings.json'), 'utf8'));
 const { command, args, trust } = settings.mcpServers.xournalpp;
 assert.equal(trust, false);
 assert.equal(args[2], vault);
 const markdown = await readFile(join(vault, 'Index.md'));
-const app = await _electron.launch({
-  executablePath: join(work, 'obsidian/Obsidian.exe'),
-  args: ['--user-data-dir=' + join(work, 'profile')],
-});
 const client = new Client({name: 'synthetic-vault', version: '1'});
+let processHandle, browser, window;
 try {
-  const window = await app.firstWindow({timeout: 45000});
-  window.setDefaultTimeout(45000);
-  await window.waitForFunction(() => globalThis.app?.plugins?.plugins?.xournalpp && app.workspace.layoutReady);
   await client.connect(new StdioClientTransport({command, args}));
   const { tools } = await client.listTools();
   assert.ok(tools.some(tool => tool.name === 'create_notebook'));
@@ -40,6 +36,28 @@ try {
   const read = await call('read_page', {notebook: created.structuredContent.notebook, page: 1});
   assert.match(read.structuredContent.text, /Slope A/);
   assert.ok(read.content.some(item => item.type === 'image' && item.mimeType === 'image/png'));
+  console.log('SDK created a native notebook and read its text and Xournal++ PNG.');
+  const profile = join(work, 'appdata', 'obsidian');
+  processHandle = spawn(join(work, 'obsidian/Obsidian.exe'), [
+    '--user-data-dir=' + profile, '--remote-debugging-port=0', '--remote-debugging-address=127.0.0.1',
+  ], {env: {...process.env, APPDATA: join(work, 'appdata')}, stdio: 'inherit'});
+  let port;
+  for (let i = 0; i < 90; i++) {
+    if (processHandle.exitCode !== null) throw new Error('Obsidian exited: ' + processHandle.exitCode);
+    const active = await readFile(join(profile, 'DevToolsActivePort'), 'utf8').catch(() => '');
+    port = Number(active.split('\n')[0]);
+    if (port) break;
+    await sleep(500);
+  }
+  assert.ok(port, 'Obsidian did not start its local renderer');
+  browser = await chromium.connectOverCDP('http://127.0.0.1:' + port);
+  const context = browser.contexts()[0];
+  window = context.pages()[0] ?? await context.waitForEvent('page', {timeout: 45000});
+  window.setDefaultTimeout(45000);
+  await window.waitForFunction(() => document.body?.innerText.trim().length);
+  const trustVault = window.getByRole('button', {name: /trust.*author/i}).first();
+  if (await trustVault.isVisible()) await trustVault.click();
+  await window.waitForFunction(() => globalThis.app?.plugins?.plugins?.xournalpp && app.workspace.layoutReady);
   await window.waitForFunction(() => app.vault.getAbstractFileByPath('Lecture A.pdf'));
   await window.evaluate(async () => {
     await app.workspace.getLeaf().openFile(app.vault.getAbstractFileByPath('Index.md'), {state: {mode: 'preview'}});
@@ -63,7 +81,11 @@ try {
   await embed.screenshot({path: screenshot});
   assert.deepEqual(await readFile(join(vault, 'Index.md')), markdown);
   console.log('Created and read native text/ink via STDIO; the Obsidian reading view rendered the exported PDF.');
+} catch (error) {
+  if (window) console.error('Synthetic window:', await window.title(), (await window.locator('body').innerText()).slice(0, 700));
+  throw error;
 } finally {
   await client.close();
-  await app.close();
+  await browser?.close();
+  processHandle?.kill();
 }
