@@ -10,7 +10,9 @@ Unlike a generated screenshot, native notes remain editable in Xournal++: select
 
 [Install on Linux](#install-on-linux) · [Install on Windows](#install-on-windows) · [Use a browser chat manually](#use-a-browser-chat-manually) · [Connect Gemini CLI](#gemini-cli) · [Release downloads](https://github.com/Eugeniouo/xournalpp-mcp/releases) · [Reproduce the examples](examples/README.md) · [Browse on Glama](https://glama.ai/mcp/servers/Eugeniouo/xournalpp-mcp)
 
-For v0.5.0 testing before publication, download the verified release assets from the [release workflow](https://github.com/Eugeniouo/xournalpp-mcp/actions/workflows/release.yml). The [v0.4.0 downloads](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.4.0) remain available.
+## Release downloads
+
+Published installers are listed on [GitHub Releases](https://github.com/Eugeniouo/xournalpp-mcp/releases). For v0.5.0 testing before publication, download the `verified-release-assets` artifact from a successful v0.5.0 run of the [release workflow](https://github.com/Eugeniouo/xournalpp-mcp/actions/workflows/release.yml). The [v0.4.0 downloads](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.4.0) remain available.
 
 ## Editable example
 
@@ -30,7 +32,7 @@ The v0.5.0 Windows ZIP and MCPB support editor-confirmed drawings and full-page 
 
 ### Codex in the ChatGPT desktop app
 
-Install [Node.js 22.13 or newer](https://nodejs.org/en/download). Download `xournalpp-mcp-0.5.0-win-x64.zip` from the [release assets](https://github.com/Eugeniouo/xournalpp-mcp/releases) and extract it to a folder you can keep.
+Install [Node.js 22.13 or newer](https://nodejs.org/en/download). Download `xournalpp-mcp-0.5.0-win-x64.zip` from the [release downloads](#release-downloads) and extract it to a folder you can keep.
 
 **Ask Codex to set it up.** Use this prompt in a local Windows Codex session with terminal access and permission to install files and update MCP settings.
 
@@ -56,7 +58,7 @@ You can also configure the server in **Settings → MCP servers → Add server**
 
 **Check account access first.** The CLI authentication guide still describes personal Google sign-in. Google's consumer notice says that sign-in for free, Pro and Ultra users ended on June 18, 2026. Check availability for your account before relying on it. Gemini API key authentication is a separate option. Some models have a free API tier: check your project's model availability, quota and billing before sending a prompt. You can check the local MCP connection without a subscription or a model request. [CLI authentication](https://geminicli.com/docs/get-started/authentication/) · [Consumer account notice](https://developers.google.com/gemini-code-assist/docs/deprecations/code-assist-individuals) · [Gemini API pricing](https://ai.google.dev/gemini-api/docs/pricing)
 
-1. Install [Gemini CLI](https://geminicli.com/docs/get-started/installation/), Node.js 22.13+ and Xournal++ on the same Windows PC. Extract the [Windows x64 ZIP](https://github.com/Eugeniouo/xournalpp-mcp/releases) to a permanent folder. The ZIP includes `setup-gemini.mjs`.
+1. Install [Gemini CLI](https://geminicli.com/docs/get-started/installation/), Node.js 22.13+ and Xournal++ on the same Windows PC. Extract the [Windows x64 ZIP](#release-downloads) to a permanent folder. The ZIP includes `setup-gemini.mjs`.
 2. Open PowerShell in that folder. Replace the example path below with the absolute path to one existing folder containing the notebooks you want to share. Omit `--root` and its value to try only the bundled examples. If Xournal++ lives elsewhere, pass the quoted path to its `xournalpp-wrapper.exe` after the script name.
 
    ```powershell
@@ -72,7 +74,7 @@ The helper registers exactly one notebook root. An explicit folder replaces the 
 
 ### Claude Desktop
 
-Download `xournalpp-mcp-0.5.0-win-x64.mcpb` from the [release assets](https://github.com/Eugeniouo/xournalpp-mcp/releases). In **Settings → Desktop app**, select **Manage** next to **Extensions**, then choose **Advanced settings → Install Extension** and select the `.mcpb`. When prompted, choose your notebook folder and `xournalpp-wrapper.exe` from the Xournal++ `bin` folder. Desktop extensions can use Claude Desktop's built-in Node.js runtime. For a sample notebook or to install or update the editor plugin, extract the matching v0.5.0 Windows ZIP as well. [Claude Desktop extension guide](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop)
+Download `xournalpp-mcp-0.5.0-win-x64.mcpb` from the [release downloads](#release-downloads). In **Settings → Desktop app**, select **Manage** next to **Extensions**, then choose **Advanced settings → Install Extension** and select the `.mcpb`. When prompted, choose your notebook folder and `xournalpp-wrapper.exe` from the Xournal++ `bin` folder. Desktop extensions can use Claude Desktop's built-in Node.js runtime. For a sample notebook or to install or update the editor plugin, extract the matching v0.5.0 Windows ZIP as well. [Claude Desktop extension guide](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop)
 
 For manual setup with `claude_desktop_config.json`, extract the Windows ZIP, use the full path to your Node.js 22.13+ executable as `command`, and use the same five `args` as in the Codex setup. Restart Claude Desktop after editing the file.
 
