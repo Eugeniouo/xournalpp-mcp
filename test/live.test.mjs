@@ -1,0 +1,34 @@
+import assert from "node:assert/strict";
+import { mkdir, readFile, symlink, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import test from "node:test";
+import { LiveEditing } from "../dist/live.js";
+import { fixture } from "./support.mjs";
+
+test("a live offer belongs to one connection, root, and canonical file", { skip: process.platform !== "linux" }, async t => {
+  const home = await fixture(t);
+  const root = join(home, "Notes été");
+  const bridge = join(home, "exchange");
+  await mkdir(root);
+  await mkdir(bridge);
+  const file = join(root, "A.xopp");
+  const outside = join(home, "B.xopp");
+  await writeFile(file, "");
+  await writeFile(outside, "");
+  const alias = join(root, "alias.xopp");
+  await symlink(outside, alias);
+  const client = new LiveEditing(bridge, [root]);
+  await assert.rejects(client.request(outside));
+  await assert.rejects(client.request(alias));
+  await assert.rejects(new LiveEditing(bridge, [root, home]).request(file));
+  await client.request(file);
+  const token = await readFile(join(bridge, "live-invite"), "utf8");
+  const offer = join(bridge, "live-" + token, "offer");
+  assert.deepEqual((await readFile(offer, "utf8")).split("\n").slice(1), [root, file]);
+  await assert.rejects(client.read(), /Approve/);
+  await assert.rejects(new LiveEditing(bridge, [root]).read(), /stopped or expired/);
+  await client.exclusive(() => assert.rejects(client.exclusive(() => client.read()), /in progress/));
+  await client.stop();
+  await assert.rejects(readFile(offer), { code: "ENOENT" });
+  await assert.rejects(client.read(), /stopped or expired/);
+});

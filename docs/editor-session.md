@@ -1,0 +1,17 @@
+# Live editing a saved file
+
+The Linux development plugin can accept a 15-minute, file-specific grant from one local MCP connection. Start Xournal++ with LuaGObject available, configure exactly one notebook root, and open the saved file by its canonical path. Ask the client to call `request_live_editing` with the notebook reference from `search_notebooks`. In that window choose **Start live editing** and check the full file path, root and expiry before approving.
+
+For each change the client calls `read_live_page` and then `apply_live_drawing` with the returned capture ID and bounded drawing items. The editor checks the current file, visible layer, page state and rendered pixels before inserting native objects. Use a fresh capture after Undo or a concurrent edit. If a request times out, inspect the editor before retrying. The user controls when to save the notebook.
+
+The grant follows that saved path in the approving window. Other windows cannot claim an approved offer. Opening B, using Save As to another path, or creating an untitled document prevents live reads and edits there. Returning to A resumes access until the shown expiry. The current path is checked for each request; the plugin does not maintain a history of file switches. A new editor process or MCP connection needs new approval. Choose **Live editing status** to inspect the grant, or **Stop live editing** to revoke it. The client may also call `stop_live_editing`. Images already delivered to a client remain with that client. Manual Share, browser handoff and insertion drafts have a separate exchange.
+
+## Runtime and packaging
+
+The development Linux archive includes the MCP tools and Lua plugin. LuaGObject is an optional native editor dependency. Use its upstream installation instructions for the editor's Lua ABI. The official Xournal++ 1.3.8 Debian trixie amd64 package uses Lua 5.3. We built LuaGObject 0.10.5 with its documented Makefile, Lua 5.3 headers and GIRepository 2.0 in an isolated prefix, and loaded it in the unmodified packaged editor. The default x86-64 AppImage on the test host lacked the module. The Windows portable AMD64 archive contains LuaGObject for Lua 5.5; this live feature is enabled on Linux only. [LuaGObject installation](https://github.com/vtrlx/LuaGObject#installation) · [Editor packages](https://github.com/xournalpp/xournalpp/releases/tag/v1.3.8)
+
+## Verification
+
+On Debian trixie/X11, after a single approval, two STDIO MCP read/apply pairs created two editable text elements without another editor click. Saving the synthetic file produced two Sans elements at (100,232) and (100,254). Undo removed the second. Applying a draft captured before Undo returned a stale-page error. Opening B made the next MCP read return a pause error without an image; reopening A returned a new capture. After **Stop live editing**, both read and apply were rejected. B retained its original SHA-256.
+
+Separate 1.3.8 probes saw identical empty filenames for two untitled documents in the same plugin instance. The released API exposes neither a stable untitled-document identifier nor document replacement notifications. Live editing therefore requires a saved path. Windows and macOS editor UI were not exercised. [Tagged Lua API](https://github.com/xournalpp/xournalpp/blob/v1.3.8/plugins/luapi_application.def.lua) · [Proposed lifecycle signals](https://github.com/xournalpp/xournalpp/pull/4703)

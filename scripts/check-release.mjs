@@ -25,7 +25,7 @@ try {
   }));
   assert.equal(client.getServerVersion().version, version);
   const { tools } = await client.listTools();
-  for (const name of ["search_notebooks", "read_page", "create_notebook", "prepare_drawing", "prepare_insert_page"]) {
+  for (const name of ["search_notebooks", "read_page", "create_notebook", "prepare_drawing", "prepare_insert_page", "request_live_editing", "read_live_page", "apply_live_drawing", "stop_live_editing"]) {
     assert.ok(tools.some(tool => tool.name === name), name);
   }
   const result = await client.callTool({ name: "search_notebooks", arguments: { query: "energy" } });
