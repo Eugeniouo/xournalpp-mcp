@@ -13,7 +13,7 @@ Original SHA-256 values, checked again after the run on both the checkout files 
 - Energy: `88e432b2b916e006d43bbc67d62a974d345258c388abe846d69cf2c0bdd9a49c`
 - Circuits: `962f39e5b5f5e23533ffadb70e0f77c42b9c61a7a7494236083013992ca9dbbe`
 
-On Linux x86-64, OpenJDK 21.0.13+9, Kotlin/JVM 2.0.20, JUnit 4.13.2, Hamcrest Core 1.3 and Python 3.12.14: direct compilation exited 0; JUnit passed 78 format/XML tests (exit 0); each save, semantic comparison and hash check exited 0. The upstream Android build wrapper (`scripts/build.sh testDebugUnitTest`) exited 1 because its shared toolchain at `/data/android` was absent. The commands below exercise the upstream JVM source directly. The real-notebook test was excluded to keep the input scope to public examples and test fixtures. No native Xournal++ executable was available for a desktop rendering comparison. Android device/GUI and Windows GUI acceptance remain pending.
+On Linux x86-64, OpenJDK 21.0.13+9, Kotlin/JVM 2.0.20, JUnit 4.13.2, Hamcrest Core 1.3 and Python 3.12.14: direct compilation exited 0; JUnit passed 78 format/XML tests (exit 0); each save, semantic comparison and hash check exited 0. The upstream Android build wrapper (`scripts/build.sh testDebugUnitTest`) exited 1 because its shared toolchain at `/data/android` was absent. The commands below exercise the upstream JVM source directly. The real-notebook test was excluded to keep the input scope to public examples and test fixtures. The later Linux native rendering check is documented below. Android device/GUI and Windows GUI acceptance remain pending.
 
 ## Reproduce in Bash
 
@@ -83,4 +83,56 @@ for name in energy circuits probe; do
   python3 compare.py "$name.xopp" "$name.saved.xopp"
 done
 sha256sum -c before
+```
+
+## Linux desktop renderer
+
+Xournal++ 1.3.8 (`938bdb8d`, official x86_64 AppImage, Debian 13) produced identical pixels before and after the pinned NeXopp save on every page tested. The MCP server at `c2092b92bbcf92bda49ecf689c2f38976fbe70a7` ran on Node 24.22.3. Its two public example hashes still matched the values above. This run reused the three saved notebooks from the JVM experiment.
+
+| Notebook | Page | PNG dimensions | Pixels differing from top-left background | Pixels changed by save |
+| --- | ---: | --- | ---: | ---: |
+| Energy | 1 | 1555 × 2199 | 1,166,324 | 0 |
+| Circuits | 1 | 1555 × 2199 | 15,395 | 0 |
+| Circuits | 2 | 1555 × 2199 | 4,519 | 0 |
+| Synthetic probe | 1 | 1600 × 1600 | 25,697 | 0 |
+
+The ordered XML check above passed for all three pairs. Through MCP stdio, eight `read_page` calls returned PNGs. Page number, page count, dimensions and typed text matched for each pair. All eight direct desktop CLI exports also matched their corresponding MCP previews pixel for pixel, including alpha. The native check covers PNG rendering on Linux at the sizes shown. All comparisons and before/after input checksum checks exited 0.
+
+### Reproduce the desktop comparison
+
+Start in the isolated fixture directory from the JVM instructions, with the six notebooks and `compare.py`. Use Python 3 with Pillow (tested with 13.0.0). The pixel counts below use the same export arguments as MCP's `read_page`.
+
+```bash
+set -eu
+curl -fsSL https://github.com/xournalpp/xournalpp/releases/download/v1.3.8/xournalpp-1.3.8-x86_64.AppImage -o Xournalpp
+echo 'fda3587ace5504275a227d4013ba5da0988bac52be281d04a4040e5e1abd5682  Xournalpp' | sha256sum -c -
+chmod +x Xournalpp
+./Xournalpp --appimage-extract > /dev/null
+renderer=$PWD/squashfs-root/usr/bin/xournalpp
+out=$(mktemp -d)
+sha256sum {energy,circuits,probe}{,.saved}.xopp > "$out/before"
+for name in energy circuits probe; do
+  python3 compare.py "$name.xopp" "$name.saved.xopp"
+  pages=1; width=1555
+  if [[ $name == circuits ]]; then pages=2; fi
+  if [[ $name == probe ]]; then width=1600; fi
+  for page in $(seq "$pages"); do
+    for suffix in '' .saved; do
+      "$renderer" --create-img="$out/$name$suffix-$page.png" --export-range="$page" \
+        --export-png-width="$width" "$name$suffix.xopp"
+    done
+    python3 - "$out/$name-$page.png" "$out/$name.saved-$page.png" <<'PYTHON'
+import sys
+from PIL import Image, ImageChops
+a, b = [Image.open(path).convert("RGBA") for path in sys.argv[1:]]
+assert a.size == b.size
+background = a.getpixel((0, 0))
+foreground = sum(px != background for px in a.getdata())
+changed = sum(any(px) for px in ImageChops.difference(a, b).getdata())
+print(sys.argv[1], a.size, foreground, changed)
+assert foreground and changed == 0
+PYTHON
+  done
+done
+sha256sum -c "$out/before"
 ```
