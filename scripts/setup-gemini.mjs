@@ -1,13 +1,19 @@
 // Run from the extracted Windows ZIP or a built checkout.
 import { link, mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
+import { isAbsolute, join, resolve } from 'node:path';
 
 async function setup() {
-  const args = process.argv.slice(2);
-  if (args.length > 1) throw new Error('Usage: node setup-gemini.mjs [path-to-xournalpp-wrapper.exe]');
+  const { values, positionals } = parseArgs({
+    options: { root: { type: 'string', multiple: true } }, allowPositionals: true,
+  });
+  if (positionals.length > 1 || values.root?.length > 1) {
+    throw new Error('Usage: node setup-gemini.mjs [--root ABSOLUTE_FOLDER] [path-to-xournalpp-wrapper.exe]');
+  }
   const server = resolve('dist', 'cli.js');
-  const root = resolve('examples');
-  const editor = resolve(args[0] ?? join(process.env.ProgramFiles ?? 'C:\\Program Files', 'Xournal++', 'bin', 'xournalpp-wrapper.exe'));
+  const root = values.root?.[0] ?? resolve('examples');
+  if (!isAbsolute(root)) throw new Error('--root requires an absolute directory path.');
+  const editor = resolve(positionals[0] ?? join(process.env.ProgramFiles ?? 'C:\\Program Files', 'Xournal++', 'bin', 'xournalpp-wrapper.exe'));
   for (const [path, directory] of [[server, false], [root, true], [editor, false]]) {
     const info = await stat(path).catch(() => undefined);
     if (!(directory ? info?.isDirectory() : info?.isFile())) {

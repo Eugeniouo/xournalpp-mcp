@@ -52,21 +52,21 @@ You can also configure the server in **Settings → MCP servers → Add server**
 
 ### Gemini CLI
 
-**Check account access first.** Google retired personal-account “Login with Google” for Gemini CLI on June 18, 2026, including free, Pro and Ultra accounts. Local MCP setup and connection checks can run without model access. For chat, check your existing organization's eligibility or API access, quota and billing before use. [Google's consumer account notice](https://developers.google.com/gemini-code-assist/docs/deprecations/code-assist-individuals) · [CLI authentication](https://geminicli.com/docs/get-started/authentication/)
+**Check account access first.** The CLI authentication guide still describes personal Google sign-in. Google's consumer notice says that sign-in for free, Pro and Ultra users ended on June 18, 2026. Check availability for your account before relying on it. Gemini API key authentication is a separate option. Some models have a free API tier: check your project's model availability, quota and billing before sending a prompt. You can check the local MCP connection without a subscription or a model request. [CLI authentication](https://geminicli.com/docs/get-started/authentication/) · [Consumer account notice](https://developers.google.com/gemini-code-assist/docs/deprecations/code-assist-individuals) · [Gemini API pricing](https://ai.google.dev/gemini-api/docs/pricing)
 
 1. Install [Gemini CLI](https://geminicli.com/docs/get-started/installation/), Node.js 22.13+ and Xournal++ on the same Windows PC. Extract the [Windows x64 ZIP](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.3.0#assets) to a permanent folder. For v0.3.0, save [setup-gemini.mjs](scripts/setup-gemini.mjs) using GitHub's **Download raw file** button beside the extracted `dist` folder.
-2. Open PowerShell in that folder and run the commands below. If Xournal++ lives elsewhere, pass the quoted path to its `xournalpp-wrapper.exe` after the script name.
+2. Open PowerShell in that folder. Replace the example path below with the absolute path to one existing folder containing the notebooks you want to share. Omit `--root` and its value to try only the bundled examples. If Xournal++ lives elsewhere, pass the quoted path to its `xournalpp-wrapper.exe` after the script name.
 
    ```powershell
-   node .\setup-gemini.mjs
+   node .\setup-gemini.mjs --root "C:\Users\Student\Documents\Lecture notes"
    cd .\gemini-project
    gemini
    ```
 
 3. Review the workspace trust prompt and choose only the generated project folder. Keep default tool approval. In Gemini, type `/mcp` and look for `xournalpp` and its tools. From PowerShell in the same folder, `gemini mcp list` checks connectivity. **Disabled** can mean the project is untrusted. For **Disconnected**, verify the paths in `.gemini/settings.json` and that the ZIP is fully extracted. [Gemini MCP configuration](https://geminicli.com/docs/tools/mcp-server/)
-4. In an authenticated session, ask “Use Xournal++ to read page 1 of circuits.xopp” and then “Create Gemini practice.xopp with an editable text layer in the examples folder.” Review each requested action and choose one-time approval when prompted. Open the new file in Xournal++ to check its text. For live edits, follow [Edit open pages](#edit-open-pages), review the preview, confirm in the editor and try Undo.
+4. In an authenticated session, ask “Use Xournal++ to read page 1 of my notebook” (give its filename, e.g. `circuits.xopp` for the bundled examples) and then “Create Gemini practice.xopp with an editable text layer in my selected folder.” Review each requested action and choose one-time approval when prompted. Open the new file in Xournal++ to check its text. For live edits, follow [Edit open pages](#edit-open-pages), review the preview, confirm in the editor and try Undo.
 
-The helper registers just the extracted `examples` directory as the notebook root. Run it again from the extracted folder to check the same setup. It stops if the project settings differ. To disconnect, close the session and remove the generated project settings. This setup uses local STDIO. Browser integration is a separate project.
+The helper registers exactly one notebook root. An explicit folder replaces the bundled examples. Run it again from the extracted folder to check the same setup. It stops if the project settings differ. To disconnect, close the session and remove the generated project settings. This setup uses local STDIO. Browser integration is a separate project.
 
 ### Claude Desktop
 
