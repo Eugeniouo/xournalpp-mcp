@@ -13,7 +13,7 @@ Original SHA-256 values, checked again after the run on both the checkout files 
 - Energy: `88e432b2b916e006d43bbc67d62a974d345258c388abe846d69cf2c0bdd9a49c`
 - Circuits: `962f39e5b5f5e23533ffadb70e0f77c42b9c61a7a7494236083013992ca9dbbe`
 
-On Linux x86-64, OpenJDK 21.0.13+9, Kotlin/JVM 2.0.20, JUnit 4.13.2, Hamcrest Core 1.3 and Python 3.12.14: direct compilation exited 0; JUnit passed 78 format/XML tests (exit 0); each save, semantic comparison and hash check exited 0. The upstream Android build wrapper (`scripts/build.sh testDebugUnitTest`) exited 1 because its shared toolchain at `/data/android` was absent. The commands below exercise the upstream JVM source directly. The real-notebook test was excluded to keep the input scope to public examples and test fixtures. The later Linux native rendering check is documented below. Android device/GUI and Windows GUI acceptance remain pending.
+On Linux x86-64, OpenJDK 21.0.13+9, Kotlin/JVM 2.0.20, JUnit 4.13.2, Hamcrest Core 1.3 and Python 3.12.14: direct compilation exited 0; JUnit passed 78 format/XML tests (exit 0); each save, semantic comparison and hash check exited 0. The upstream Android build wrapper (`scripts/build.sh testDebugUnitTest`) exited 1 because its shared toolchain at `/data/android` was absent. The commands below exercise the upstream JVM source directly. The real-notebook test was excluded to keep the input scope to public examples and test fixtures. The later Linux native rendering check is documented below. See the separate APK/emulator check below. Windows GUI acceptance for these round-trips remains pending.
 
 ## Reproduce in Bash
 
@@ -182,5 +182,42 @@ assert len(files) == 8
 for path in files:
     a, b = [Image.open(p).convert('RGBA') for p in (path, path.with_name(path.name[4:]))]
     assert a.size == b.size and a.tobytes() == b.tobytes(), path
+PYTHON
+```
+
+## Android emulator and the published APK
+
+The published [NeXopp v1.0.0 APK](https://github.com/bamonroe/NeXopp/releases/tag/v1.0.0) corresponds to tag `c9adf3bbafa54d1cfc77d4bf5b1abcd0d21230ba`. It predates the JVM commit tested above. On Android 8.0 (API 26, default x86 image rev 1), the app opened public notebooks through the system file picker and saved disposable copies.
+
+On Save, the APK replaced Energy’s title `Energy` and Circuits’ title `Notebook` with `Xournal++ document - see https://xournalpp.github.io/`. Comparing the entire ordered XML after substituting just the original title gave exact semantic equality for both files. Direct Linux Xournal++ exports of the Android-saved files differed from the original previews by **0 RGBA pixels on all three pages** at 1555 × 2199. The original files retained the SHA-256 values above. This title loss occurs in the released Android app; the separately tested JVM revision preserved both titles.
+
+### Reproduce the title change
+
+Use an empty emulator Downloads folder. With Android SDK Emulator 37.3.10 and Platform Tools 37.0.3, the Linux host ran an API 26 AVD using software CPU and GPU emulation. The working launch options were `ANDROID_I_WANT_MY_TCG=yes emulator -avd Issue10 -no-window -no-audio -no-snapshot -no-boot-anim -accel off -gpu swiftshader -feature -GLDMA -memory 1536`.
+
+```bash
+set -eu
+curl -fsSL https://github.com/bamonroe/NeXopp/releases/download/v1.0.0/xopp-1.0.0.apk -o NeXopp.apk
+echo 'f2f54a7795ca27828067cc0fc6b6684b6d4096a33f98b90d2816d7b346c20ad7  NeXopp.apk' | sha256sum -c -
+adb install NeXopp.apk
+cat > title.xml <<'XML'
+<xournal creator="Xournal++" fileversion="4"><title>Keep me</title><page width="100" height="100"><background type="solid" color="#ffffffff" style="plain"/><layer/></page></xournal>
+XML
+gzip -nc title.xml > title.xopp
+for n in energy circuits title; do adb push "$n.xopp" "/sdcard/Download/$n.xopp"; done
+adb shell am start -W -n com.xopp.android/.MainActivity
+```
+
+For each copy, choose **Menu → Open → Downloads**, open the notebook, then choose **Menu → Save**. Pull each saved file under a new local name. From the fixture directory above:
+
+```bash
+for n in energy circuits title; do adb pull "/sdcard/Download/$n.xopp" "$n.android.xopp"; done
+python3 - <<'PYTHON'
+import gzip
+from xml.etree import ElementTree as ET
+for name in ('energy', 'circuits', 'title'):
+    for suffix in ('', '.android'):
+        with gzip.open(name + suffix + '.xopp') as f:
+            print(name + suffix, ET.parse(f).findtext('title'))
 PYTHON
 ```
