@@ -29,6 +29,16 @@ Version 1 captures support drawing drafts. Version 2 captures also support full-
 
 A continuation must finish the old draft before publishing another capture. It requires an explicit choice to share the result, the same saved notebook, page and layer, and a fresh render and identifier. A page insertion changes the destination, so its result still requires an explicit Share. Save As establishes a new path. The plugin cannot transfer an untitled capture or its draft to that path.
 
+### Bridge initialization and recovery
+
+MCP startup and `handoff init` recognize `protocol-v1` and `protocol-v2` only as regular files containing exactly `xournalpp-mcp` followed by one LF. They check both names before adding a missing marker. A v1-only directory therefore gains v2 while keeping its journal and captures. Concurrent initializers publish complete markers using a separate no-replace hard link for each name. A different value, symlink or directory at either name stops initialization. Inspect that directory or select a new bridge. Existing files can be reviewed and migrated manually.
+
+The live editor records an outcome for each submitted capture. If its acknowledgement is lost but the recorded outcome is `applied`, the caller receives the applied result. A partial edit requires inspection in Xournal++ and Undo for unwanted changes. If the outcome is unknown, inspect the page and call `read_live_page` before preparing another edit. The server does not replay the submitted capture. Saving remains an explicit editor action.
+
+After a hard exit, a new Linux MCP process starts without the old approval. Startup prunes a private `live-<UUID>` directory only when its sole offer or claim identifies a saved notebook under its root, its grant expired at least one minute ago, and every entry is a recognized regular exchange file. The extra minute lets an operation finishing at expiry publish its result. Ambiguous directories and unexpired grants are preserved, even if the editor appears to have exited. The shared `live-invite` contains only a token and can already belong to another connection. The next grant replaces it.
+
+Stop and graceful disconnect first rename their own live directory to a unique `retired-live-<UUID>-<suffix>` sibling. This immediately withdraws the path used by the editor. The server removes recognized regular exchange files and leaves any unexpected entries in the retired directory. Startup can finish an interrupted removal there under the same expiry and content checks.
+
 ## Boundaries
 
 Search and native export use chosen notebook folders. The preview renderer receives a private copy of the parsed notebook and copies of its checked backgrounds. It reads the same notebook revision that supplied the typed text. The plugin can share any open page through an explicit user action. The exchange is intended for processes running as the same desktop user and lives outside the repository. The MCP client receives only tool results. If it uses a cloud model, those results can be processed there.

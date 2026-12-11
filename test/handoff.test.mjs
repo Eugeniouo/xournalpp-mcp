@@ -16,7 +16,7 @@ test("manual browser handoff binds bounded JSON and the exported page to a fresh
   await cli("init");
   const marker = join(bridge, "protocol-v2");
   await writeFile(marker, "foreign");
-  await assert.rejects(cli("init"), /EEXIST/);
+  await assert.rejects(cli("init"), /Conflicting bridge marker protocol-v2/);
   assert.equal(await readFile(marker, "utf8"), "foreign");
   await writeFile(marker, "xournalpp-mcp\n");
   await cli("init");
