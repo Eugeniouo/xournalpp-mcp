@@ -1,54 +1,100 @@
-"""Drive only the selected synthetic Xournal++ instance on the CI desktop."""
+"""Drive the selected synthetic editor through its real GTK menus and dialogs."""
+import os
 import sys
 import time
+
 import pyatspi
+from gi.repository import GLib
 
 
-def children(node):
+def descendants(node):
     for child in node:
         if child is not None:
             yield child
-            yield from children(child)
+            yield from descendants(child)
 
 
-def apps():
+def editors():
     return [app for app in pyatspi.Registry.getDesktop(0) if "xournal" in app.name.lower()]
 
 
+def showing(node):
+    return node.getState().contains(pyatspi.STATE_SHOWING)
+
+
+def ready(node):
+    state = node.getState()
+    return state.contains(pyatspi.STATE_SHOWING) and state.contains(pyatspi.STATE_SENSITIVE)
+
+
+def wait_for(description, lookup):
+    deadline = time.monotonic() + 25
+    observed = "no editor registered"
+    while time.monotonic() < deadline:
+        try:
+            # Only rediscover accessible objects. Never retry a dispatched GTK action.
+            result, observed = lookup(editors())
+            if result is not None:
+                return result
+        except GLib.Error as error:
+            observed = str(error)
+        time.sleep(0.2)
+    raise RuntimeError(f"{description} on {os.getenv('GDK_BACKEND', 'default display')}: {observed}")
+
+
+def windows(apps):
+    return [(app.id, window.getRoleName(), window.name) for app in apps for window in app]
+
+
 def identify(filename):
-    deadline = time.monotonic() + 25
-    while time.monotonic() < deadline:
-        editors = apps()
-        matches = [app for app in editors if any(
-            window.getRole() == pyatspi.ROLE_FRAME and window.name.endswith(filename + " - Xournal++")
-            for window in app
-        )]
-        if len(matches) == 1 and matches[0].id >= 0:
-            return matches[0].id
-        time.sleep(0.2)
-    raise RuntimeError(f"Could not identify one editor showing {filename!r}")
+    def lookup(apps):
+        matches = []
+        for app in apps:
+            for frame in app:
+                if (frame.getRole() == pyatspi.ROLE_FRAME and showing(frame)
+                        and frame.name.endswith(filename + " - Xournal++")
+                        and any(n.getRole() == pyatspi.ROLE_MENU_BAR and showing(n) for n in descendants(frame))):
+                    matches.append(app.id)
+        return (matches[0] if len(matches) == 1 and matches[0] >= 0 else None), windows(apps)
+    return wait_for(f"Waiting for editor frame and menu bar of {filename!r}", lookup)
 
 
-def click(editor_id, label):
-    deadline = time.monotonic() + 25
-    observed = []
-    while time.monotonic() < deadline:
-        observed = []
-        for app in apps():
-            if app.id != editor_id:
-                continue
-            for node in children(app):
-                if node.name:
-                    observed.append(node.name)
-                if node.name == label and node.getState().contains(pyatspi.STATE_SHOWING) and node.getState().contains(pyatspi.STATE_SENSITIVE):
-                    if node.queryAction().doAction(0):
-                        return
-        time.sleep(0.2)
-    raise RuntimeError(f"Missing control {label!r} in editor {editor_id}: {observed[:160]}")
+def click(editor_id, label, parent_menu=None, dialog=False):
+    def lookup(apps):
+        app = next((a for a in apps if a.id == editor_id), None)
+        if app is None:
+            return None, windows(apps)
+        if dialog:
+            controls = (node for window in app if window.getRole() in (pyatspi.ROLE_DIALOG, pyatspi.ROLE_ALERT)
+                        for node in descendants(window))
+        else:
+            bars = (n for window in app if window.getRole() == pyatspi.ROLE_FRAME
+                    for n in descendants(window) if n.getRole() == pyatspi.ROLE_MENU_BAR and showing(n))
+            top_items = (item for bar in bars for item in bar)
+            controls = top_items if parent_menu is None else (
+                node for item in top_items if item.name == parent_menu for node in descendants(item))
+        visible = []
+        for node in controls:
+            name = node.name
+            if name and ready(node):
+                if name == label:
+                    return node, None
+                visible.append(name)
+        return None, f"windows={windows(apps)}, available={visible[:35]}"
+
+    node = wait_for(f"Waiting for {label!r} in editor {editor_id} (menu={parent_menu!r}, dialog={dialog})", lookup)
+    # A failure here has an uncertain outcome. In particular, never click Undo twice.
+    print(f"Activate {label!r} in editor {editor_id}", file=sys.stderr, flush=True)
+    if not node.queryAction().doAction(0):
+        raise RuntimeError(f"GTK declined action {label!r} in editor {editor_id}")
 
 
 if sys.argv[1] == "identify":
     print(identify(sys.argv[2]))
 else:
-    for label in sys.argv[2:]:
-        click(int(sys.argv[1]), label)
+    editor = int(sys.argv[1])
+    menu, item, *confirmation = sys.argv[2:]
+    click(editor, menu)
+    click(editor, item, parent_menu=menu)
+    for button in confirmation:
+        click(editor, button, dialog=True)
