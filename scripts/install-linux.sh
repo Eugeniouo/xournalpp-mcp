@@ -2,13 +2,14 @@
 set -euo pipefail
 fail() { printf '%s\n' "$*" >&2; exit 1; }
 usage() {
-  echo "Usage: ./install.sh [--plugin] [--client claude|codex --root ABSOLUTE_DIRECTORY]"
+  echo "Usage: ./install.sh [--plugin | --flatpak] [--client claude|codex --root ABSOLUTE_DIRECTORY]"
   echo "       ./install.sh --uninstall"
 }
-client='' root='' plugin=false uninstall=false
+client='' root='' plugin=false flatpak_editor=false uninstall=false
 while (($#)); do
   case "$1" in
     --plugin) plugin=true ;;
+    --flatpak) plugin=true; flatpak_editor=true ;;
     --uninstall) uninstall=true ;;
     --client|--root)
       (($# >= 2)) || fail "Missing value for $1."
@@ -36,8 +37,29 @@ data=${XDG_DATA_HOME:-${HOME:?}/.local/share}
 [[ $data == /* ]] || fail "XDG_DATA_HOME must be an absolute path."
 base="$data/xournalpp-mcp"
 target="$base/$version"
-if [[ -n $client ]]; then
-  renderer=$(type -P -- "${XOURNALPP_EXECUTABLE:-xournalpp}") || fail "Install Xournal++ or set XOURNALPP_EXECUTABLE to its executable path."
+client_env=()
+if "$flatpak_editor"; then
+  app_id=com.github.xournalpp.xournalpp
+  command -v flatpak >/dev/null && flatpak info "$app_id" >/dev/null 2>&1 ||
+    fail "Install Xournal++ from Flathub first: flatpak install --user flathub $app_id"
+  # Query the selected package. Flatpak gives the editor its own XDG directories.
+  profile=$(flatpak run --command=sh "$app_id" -ec '
+    printf "%s\n" "$XDG_CONFIG_HOME" "${XOURNALPP_MCP_BRIDGE:-${XDG_STATE_HOME:-$HOME/.local/state}/xournalpp-mcp}" "$XDG_CACHE_HOME"
+  ') || fail "Could not start the installed Xournal++ Flatpak."
+  mapfile -t paths <<< "$profile"
+  [[ ${#paths[@]} == 3 && ${paths[0]} == /* && ${paths[1]} == /* && ${paths[2]} == /* ]] ||
+    fail "The editor reported an invalid XDG profile."
+  plugin_config=${paths[0]}
+  bridge=${paths[1]}
+  [[ -z ${XOURNALPP_MCP_BRIDGE:-} || $XOURNALPP_MCP_BRIDGE == "$bridge" ]] ||
+    fail "The client and Flatpak have different bridge settings. Choose the same path for both."
+  # Keep the renderer's private input and output in the editor's visible cache.
+  client_env+=(--env "TMPDIR=${paths[2]}")
+  renderer="$target/scripts/xournalpp-flatpak.sh"
+  echo "Flatpak plugin config: $plugin_config"
+  echo "Flatpak bridge: $bridge"
+elif [[ -n $client ]]; then
+  renderer=$(type -P -- "${XOURNALPP_EXECUTABLE:-xournalpp}") || fail "Install Xournal++ or choose --flatpak for the Flathub edition."
   renderer=$(realpath -s -- "$renderer")
   bridge=${XOURNALPP_MCP_BRIDGE:-${XDG_STATE_HOME:-$HOME/.local/state}/xournalpp-mcp}
   [[ $bridge == /* ]] || fail "Choose an absolute bridge directory."
@@ -62,12 +84,16 @@ if "$uninstall"; then
   exit 0
 fi
 echo "Installed server: $target/dist/cli.js"
-if "$plugin"; then "$target/scripts/install-plugin.sh"; fi
+if "$flatpak_editor"; then
+  XDG_CONFIG_HOME="$plugin_config" "$target/scripts/install-plugin.sh"
+elif "$plugin"; then
+  "$target/scripts/install-plugin.sh"
+fi
 if [[ -n $client ]]; then
   if [[ $client == claude ]]; then
-    registration=(claude mcp add --scope local --env "XOURNALPP_MCP_BRIDGE=$bridge" --transport stdio xournalpp)
+    registration=(claude mcp add --scope local "${client_env[@]}" --env "XOURNALPP_MCP_BRIDGE=$bridge" --transport stdio xournalpp)
   else
-    registration=(codex mcp add xournalpp --env "XOURNALPP_MCP_BRIDGE=$bridge")
+    registration=(codex mcp add xournalpp "${client_env[@]}" --env "XOURNALPP_MCP_BRIDGE=$bridge")
   fi
   echo "For a new registration, run in your client project (Bash):"
   printf '%q ' "${registration[@]}" -- "$node" "$target/dist/cli.js" --root "$root" --xournal "$renderer"
