@@ -104,3 +104,11 @@ try {
 } finally {
   await client.close();
 }
+
+if (process.env.GDK_BACKEND === "x11") {
+  // The first editor is now untitled. Start an independent grant in the other editor.
+  const before = await readFile(file);
+  const { checkEditor } = await import("../experiments/browser/editor-check.mjs");
+  await checkEditor({ root, bridge: env.XOURNALPP_MCP_BRIDGE, file: otherFile, menu: (...items) => ui(other, ...items) });
+  assert.deepEqual(await readFile(file), before, "HTTP edits in B must leave the saved A unchanged");
+}
