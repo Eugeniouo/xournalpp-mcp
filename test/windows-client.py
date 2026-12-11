@@ -79,6 +79,36 @@ def move_ink(window, vault):
     raise AssertionError("Missing the synthetic stroke on the editor canvas")
 
 
+def select_arrow(window, vault):
+    def strokes():
+        with gzip.open(vault / "Lecture A.xopp") as saved:
+            pages = ElementTree.parse(saved).findall("page")
+        assert len(pages) == 2
+        return [stroke.text for stroke in pages[1].findall("./layer[@name='Tangent']/stroke")]
+
+    before = strokes()
+    assert len(before) == 2
+    # Locate the long blue shaft at the centre of the synthetic page, below its title.
+    image = window.capture_as_image().convert("RGB")
+    blue = [(x, y) for y in range(160, image.height - 55) for x in range(200, image.width - 20)
+            if all(abs(a - b) < 24 for a, b in zip(image.getpixel((x, y)), (35, 85, 165)))]
+    if not blue:
+        raise AssertionError("Missing the blue arrow on page 2")
+    x = (min(p[0] for p in blue) + max(p[0] for p in blue)) // 2
+    ys = [y for px, y in blue if px == x]
+    if not ys:
+        raise AssertionError("Could not locate the shaft")
+    rect = window.rectangle()
+    send_keys("^+o")
+    mouse.click(coords=(rect.left + x, rect.top + max(ys)))
+    send_keys("{DOWN}{ESC}^s", pause=0.2)
+    sleep(0.6)
+    assert before != strokes(), "Select Object did not move a native arrow stroke"
+    send_keys("^z^s", pause=0.2)
+    sleep(0.6)
+    assert before == strokes(), "Undo did not restore the native arrow"
+
+
 def check_pdf(action, vault):
     expected = ["Slope A", "Tangent B"] if action == "inserted" else ["Slope A"]
     deadline = monotonic() + 20
@@ -113,6 +143,18 @@ def run(action, vault, artifacts):
     window = desktop.window(title_re=r".*Lecture A.*Xournal\+\+.*")
     window.wait("visible", timeout=30)
     window.set_focus()
+    if action == "select-arrow":
+        select_arrow(window, vault)
+        return
+    if action == "close":
+        send_keys("%{F4}")
+        window.wait_not("visible", timeout=20)
+        return
+    if action == "reopened":
+        image = window.capture_as_image()
+        assert locate(words(image), "slope a"), "Reopened editor did not display the original label"
+        image.save(artifacts / "xournal-reopened.png")
+        return
     if action == "move":
         move_ink(window, vault)
         return

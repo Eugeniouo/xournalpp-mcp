@@ -127,12 +127,16 @@ try {
   await second.scrollIntoViewIfNeeded();
   await second.locator('.textLayer').getByText('Tangent B', {exact: true}).waitFor({state: 'attached'});
   await embed.screenshot({path: join(dirname(screenshot), 'obsidian-inserted.png')});
+  edit('select-arrow');
   edit('undo');
   edit('restored');
   await second.waitFor({state: 'detached'});
   await embed.locator('.textLayer').getByText('Slope A', {exact: true}).waitFor({state: 'attached'});
   await waitForInk(129);
   await embed.screenshot({path: join(dirname(screenshot), 'obsidian-undo.png')});
+  edit('close');
+  await call('open_notebook', {notebook: created.structuredContent.notebook, page: 1});
+  edit('reopened');
   assert.deepEqual(await readFile(join(vault, 'Index.md')), markdown);
   console.log('Created and read native text/ink via STDIO; the Obsidian reading view rendered the exported PDF.');
 } catch (error) {
