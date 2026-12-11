@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "xournalpp-mcp",
   "display_name": "Xournal++ MCP",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Create, read and annotate editable notebooks and insert full native pages in Xournal++.",
   "author": {
     "name": "Xournal++ MCP contributors"
