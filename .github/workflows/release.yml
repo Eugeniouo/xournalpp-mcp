@@ -83,6 +83,17 @@ jobs:
           for file in "$prefix-win-x64.zip" "$prefix-win-x64.mcpb" "$prefix-linux-x64.tar.gz"; do
             test -s "$file"
           done
+      - name: Prepare registry metadata for the verified Windows MCPB
+        run: |
+          version=$(jq -er .version package.json)
+          bundle="assets/xournalpp-mcp-$version-win-x64.mcpb"
+          hash=$(sha256sum "$bundle" | cut -d' ' -f1)
+          node scripts/update-registry.mjs "$version" "$hash"
+          jq -e --arg v "$version" --arg h "$hash" --arg url "https://github.com/$GITHUB_REPOSITORY/releases/download/v$version/$(basename "$bundle")" '
+            .version == $v and .packages[0].identifier == $url and
+            .packages[0].fileSha256 == $h and .packages[0].registryType == "mcpb" and
+            .packages[0].transport.type == "stdio"' server.json
+          cp server.json assets/server.json
       - uses: actions/upload-artifact@v4
         with:
           name: verified-release-assets
