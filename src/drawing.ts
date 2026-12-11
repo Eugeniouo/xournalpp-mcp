@@ -79,6 +79,15 @@ export function drawing(items: Item[], pageWidth: number, pageHeight: number): D
   return { strokes, labels };
 }
 
+export function serializeDrawing(id: string, description: string, value: Drawing): string {
+  const records = [
+    ["1", id, encodeField(description)],
+    ...value.strokes.map(({ color, width, points }) => ["stroke", color.slice(1), width, ...points.flat()]),
+    ...value.labels.map(({ color, size, at, text }) => ["text", color.slice(1), size, ...at, encodeField(text)]),
+  ];
+  return records.map(record => record.join("\t")).join("\n") + "\n";
+}
+
 export function preview(image: Buffer, width: number, height: number, value: Drawing): Buffer {
   const strokes = value.strokes.map((stroke) =>
     '<polyline points="' + stroke.points.map((p) => p.join(",")).join(" ") + '" fill="none" stroke="' +

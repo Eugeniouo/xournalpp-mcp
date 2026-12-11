@@ -3,17 +3,13 @@ import { mkdir, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { Bridge } from "./bridge.js";
-import { readBounded } from "./files.js";
+import { readOptionalBounded } from "./files.js";
 import { inside } from "./config.js";
 import type { Item } from "./drawing.js";
 
 const rejected = "Live editing stopped or expired. Request a new grant.";
 async function message(path: string, limit: number) {
-  try { return (await readBounded(path, limit)).toString("utf8"); }
-  catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return "";
-    throw error;
-  }
+  return (await readOptionalBounded(path, limit))?.toString("utf8") ?? "";
 }
 
 export class LiveEditing {

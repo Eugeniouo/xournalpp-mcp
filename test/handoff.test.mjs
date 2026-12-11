@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { readFile, readdir, utimes, writeFile } from "node:fs/promises";
+import { readFile, readdir, unlink, utimes, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import test from "node:test";
 import { promisify } from "node:util";
+import { Resvg } from "@resvg/resvg-js";
 import { fixture, id, image } from "./support.mjs";
 
 test("manual browser handoff binds bounded JSON and the exported page to a fresh editor capture", async t => {
@@ -13,6 +14,11 @@ test("manual browser handoff binds bounded JSON and the exported page to a fresh
     env: { ...process.env, XOURNALPP_MCP_BRIDGE: bridge },
   });
   await cli("init");
+  const marker = join(bridge, "protocol-v2");
+  await writeFile(marker, "foreign");
+  await assert.rejects(cli("init"), /EEXIST/);
+  assert.equal(await readFile(marker, "utf8"), "foreign");
+  await writeFile(marker, "xournalpp-mcp\n");
   await cli("init");
   const capture = join(bridge, id + ".capture");
   const current = join(bridge, "snapshot.ready");
@@ -26,7 +32,7 @@ test("manual browser handoff binds bounded JSON and the exported page to a fresh
   await assert.rejects(cli("export", scratch));
   const reply = join(scratch, "réponse 1.json");
   const run = () => cli("import", folder, reply);
-  const items = [{ type: "text", at: [5, 5], text: "Ohm" }, { type: "line", from: [5, 20], to: [55, 20] }];
+  const items = [{ type: "text", at: [5, 8], text: "Ohm Ω" }, { type: "line", from: [5, 20], to: [55, 20] }];
   const value = { version: 1, captureId: id, items };
   for (const invalid of ["{}", "{", " ".repeat(32769), JSON.stringify({ ...value, captureId: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa" }),
     JSON.stringify({ ...value, command: "unexpected" }), JSON.stringify({ ...value, items: [{ ...items[0], url: "https://example.org" }] }),
@@ -40,12 +46,30 @@ test("manual browser handoff binds bounded JSON and the exported page to a fresh
   await writeFile(join(folder, "page.png"), "altered");
   await assert.rejects(run(), /differs/);
   await writeFile(join(folder, "page.png"), image);
+  const preview = join(folder, "preview.png");
+  await writeFile(preview, "keep");
+  await assert.rejects(run(), /Draft prepared/);
+  assert.equal(await readFile(preview, "utf8"), "keep");
+  await unlink(preview);
   await run();
   await run();
   const original = await readFile(draft);
-  assert.match(original.toString(), /\nstroke\t/);
-  assert.match(original.toString(), /\ntext\t/);
-  assert.notDeepEqual(await readFile(join(folder, "preview.png")), image);
+  assert.equal(original.toString(), [
+    ["1", id, Buffer.from("Browser chat annotations").toString("hex")],
+    ["stroke", "2355A5", "1.8", 5, 20, 55, 20],
+    ["text", "2355A5", 14, 5, 8, "4f686d20cea9"],
+  ].map(record => record.join("\t")).join("\n") + "\n");
+  // Sample inside and outside the requested line, away from the label.
+  const png = await readFile(preview);
+  const w = png.readUInt32BE(16), h = png.readUInt32BE(20);
+  const raster = new Resvg(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><image width="${w}" height="${h}" href="data:image/png;base64,${png.toString("base64")}"/></svg>`).render();
+  const pixels = raster.pixels;
+  const pixel = (x, y) => {
+    const offset = (Math.floor(y * h / 300) * w + Math.floor(x * w / 200)) * 4;
+    return [...pixels.subarray(offset, offset + 4)];
+  };
+  assert.deepEqual(pixel(50, 20), [35, 85, 165, 255]);
+  assert.deepEqual(pixel(70, 20), [255, 255, 255, 255]);
   await writeFile(reply, JSON.stringify({ ...value, items: items.slice(1) }));
   await assert.rejects(run(), /another draft/);
   assert.deepEqual(await readFile(draft), original);

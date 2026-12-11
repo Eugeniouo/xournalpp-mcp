@@ -16,8 +16,7 @@ const MAX_TEXT = 1_000_000;
 
 type Asset = { kind: "pdf" | "pixmap"; domain: string; filename: string };
 type Page = { number: number; width: number; height: number; text: string; pdfPage?: number };
-export type Notebook = { file: string; reference: string; xml: string; pages: Page[]; assets: Asset[] };
-type Entry = { file: string; reference: string };
+export type Notebook = { file: string; xml: string; pages: Page[]; assets: Asset[] };
 type SearchResult = { notebook: string; page?: number; excerpt?: string; match: "filename" | "typed_text" };
 
 function positiveNumber(value: string | undefined): number {
@@ -28,7 +27,7 @@ function positiveNumber(value: string | undefined): number {
   return number;
 }
 
-export async function decodeNotebook(file: string, reference: string): Promise<Notebook> {
+export async function decodeNotebook(file: string): Promise<Notebook> {
   const source = await readBounded(file, MAX_ARCHIVE);
   if (source[0] !== 0x1f || source[1] !== 0x8b) {
     throw new Error("Unsupported notebook container. Save the notebook as a standard gzip .xopp.");
@@ -88,13 +87,13 @@ export async function decodeNotebook(file: string, reference: string): Promise<N
   });
   parser.write(xml).close();
   if (root !== "xournal" || pages.length === 0) throw new Error("The file contains no Xournal++ pages.");
-  return { file, reference, xml, pages, assets };
+  return { file, xml, pages, assets };
 }
 
 export class Library {
   constructor(readonly roots: string[]) {}
 
-  async entry(reference: string): Promise<Entry> {
+  async resolveNotebookPath(reference: string): Promise<string> {
     const parsed = /^(\d+):(.+)$/.exec(reference);
     const root = parsed ? this.roots[Number(parsed[1]) - 1] : undefined;
     const name = parsed?.[2];
@@ -104,12 +103,11 @@ export class Library {
     if (!inside(root, resolve(root, name))) throw new Error("Notebook is outside its configured root.");
     const file = await realpath(resolve(root, name));
     if (!inside(root, file)) throw new Error("Notebook resolves outside its configured root.");
-    return { file, reference };
+    return file;
   }
 
   async notebook(reference: string): Promise<Notebook> {
-    const entry = await this.entry(reference);
-    return decodeNotebook(entry.file, entry.reference);
+    return decodeNotebook(await this.resolveNotebookPath(reference));
   }
 
   async backgroundFiles(notebook: Notebook): Promise<Array<Asset & { path: string }>> {

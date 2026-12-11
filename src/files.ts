@@ -20,3 +20,15 @@ export async function readBounded(filename: string, maximum: number): Promise<Bu
     await file.close();
   }
 }
+
+export function hasFileCode(error: unknown, code: string): boolean {
+  return error instanceof Error && "code" in error && error.code === code;
+}
+
+export async function readOptionalBounded(filename: string, maximum: number): Promise<Buffer | undefined> {
+  try {
+    return await readBounded(filename, maximum);
+  } catch (error) {
+    if (!hasFileCode(error, "ENOENT")) throw error;
+  }
+}

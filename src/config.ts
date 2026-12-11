@@ -3,7 +3,7 @@ import { homedir } from "node:os";
 import { delimiter, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
 
-export type Config = {
+type Config = {
   roots: string[];
   bridge: string;
   xournal: string;

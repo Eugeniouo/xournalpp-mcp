@@ -2,11 +2,11 @@ import { randomUUID } from "node:crypto";
 import { link, open, readdir, stat, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
-import { drawing, encodeField, preview } from "./drawing.js";
+import { drawing, preview, serializeDrawing } from "./drawing.js";
 import type { Item } from "./drawing.js";
 import type { NativePage } from "./authoring.js";
 import { readPng } from "./editor.js";
-import { readBounded } from "./files.js";
+import { hasFileCode, readBounded, readOptionalBounded } from "./files.js";
 import { MAX_PAGE_DRAFT_BYTES, serializeInsertion } from "./insert-page.js";
 
 const idPattern = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
@@ -25,13 +25,9 @@ const Snapshot = z.strictObject({
 });
 type Snapshot = z.infer<typeof Snapshot>;
 
-function missing(error: unknown): boolean {
-  return error instanceof Error && "code" in error && error.code === "ENOENT";
-}
-
 async function optionalText(file: string, size: number): Promise<string | undefined> {
-  try { return utf8.decode(await readBounded(file, size)); }
-  catch (error) { if (!missing(error)) throw error; }
+  const bytes = await readOptionalBounded(file, size);
+  return bytes && utf8.decode(bytes);
 }
 
 export class Bridge {
@@ -50,13 +46,13 @@ export class Bridge {
         if (latest) return latest;
       } finally { await file.close(); }
     } catch (error) {
-      if (!missing(error)) throw error;
+      if (!hasFileCode(error, "ENOENT")) throw error;
     }
   }
 
   private async captureInfo(id: string) {
     try { return await stat(join(this.path, id + ".capture")); }
-    catch (error) { if (!missing(error)) throw error; }
+    catch (error) { if (!hasFileCode(error, "ENOENT")) throw error; }
   }
 
   private async requireFreshCapture(id: string): Promise<void> {
@@ -96,18 +92,7 @@ export class Bridge {
     await this.requirePending(id);
     const normalized = drawing(items, data.width, data.height);
     const rendition = preview(image, data.width, data.height, normalized);
-    const field = (value: number) => String(value);
-    const records = [
-      ["1", id, encodeField(description)].join("\t"),
-      ...normalized.strokes.map((stroke) => [
-        "stroke", stroke.color.slice(1), field(stroke.width),
-        ...stroke.points.flatMap(([x, y]) => [field(x), field(y)]),
-      ].join("\t")),
-      ...normalized.labels.map((label) => [
-        "text", label.color.slice(1), field(label.size),
-        field(label.at[0]), field(label.at[1]), encodeField(label.text),
-      ].join("\t")),
-    ].join("\n") + "\n";
+    const records = serializeDrawing(id, description, normalized);
     await this.publish(id, records, DRAFT_LIMIT);
     return { data, rendition, strokes: normalized.strokes.length, labels: normalized.labels.length };
   }
@@ -142,13 +127,13 @@ export class Bridge {
       await this.requirePending(id);
       try { await link(temporary, output); }
       catch (error) {
-        if (!(error instanceof Error && "code" in error && error.code === "EEXIST")) throw error;
+        if (!hasFileCode(error, "EEXIST")) throw error;
         if (await optionalText(output, MAX_PAGE_DRAFT_BYTES) !== records) {
           throw new Error("This capture already has another draft. Share the page again to prepare a replacement.");
         }
       }
     } finally {
-      await unlink(temporary).catch((error: unknown) => { if (!missing(error)) throw error; });
+      await unlink(temporary).catch((error: unknown) => { if (!hasFileCode(error, "ENOENT")) throw error; });
     }
   }
 
@@ -169,7 +154,7 @@ export class Bridge {
     if (Date.now() - info.mtimeMs > CAPTURE_AGE) return "expired";
     if (latest !== id) return "superseded";
     const draft = await stat(join(this.path, id + ".draft")).catch((error: unknown) => {
-      if (!missing(error)) throw error;
+      if (!hasFileCode(error, "ENOENT")) throw error;
     });
     if (draft && (!draft.isFile() || draft.size > MAX_PAGE_DRAFT_BYTES || draft.size === 0)) throw new Error("Invalid draft file.");
     return draft ? "pending" : "not_prepared";
@@ -187,7 +172,7 @@ export class Bridge {
       const metadata = await stat(file).catch(() => undefined);
       const expiry = id === latest ? 24 * 60 * 60_000 : 60 * 60_000;
       if (metadata && Date.now() - metadata.mtimeMs > expiry) {
-        await unlink(file).catch((error: unknown) => { if (!missing(error)) throw error; });
+        await unlink(file).catch((error: unknown) => { if (!hasFileCode(error, "ENOENT")) throw error; });
       }
     }
   }

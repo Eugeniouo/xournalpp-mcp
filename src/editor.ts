@@ -9,7 +9,7 @@ import { stagePreview } from "./preview-input.js";
 
 const run = promisify(execFile);
 const PNG = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
-export const IMAGE_LIMIT = 8 * 1024 * 1024;
+const IMAGE_LIMIT = 8 * 1024 * 1024;
 
 export async function readPng(filename: string): Promise<Buffer> {
   const bytes = await readBounded(filename, IMAGE_LIMIT);

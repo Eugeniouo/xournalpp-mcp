@@ -104,7 +104,10 @@ async function main(): Promise<void> {
   server.registerTool("request_live_editing", {
     description: "Request a 15-minute grant for one saved notebook on Linux. The user approves once in the editor.",
     inputSchema: { notebook }, annotations: localEffect,
-  }, ({ notebook: id }) => tool(() => live.exclusive(async () => reply(await live.request((await library.entry(id)).file)))));
+  }, ({ notebook: id }) => tool(() => live.exclusive(async () => {
+    const file = await library.resolveNotebookPath(id);
+    return reply(await live.request(file));
+  })));
   server.registerTool("read_live_page", {
     description: "Capture the current page of the approved saved file and return its revision ID. Use before each live drawing.",
     inputSchema: {}, annotations: readOnly,

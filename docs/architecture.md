@@ -1,6 +1,6 @@
 # Architecture
 
-The desktop client starts the MCP server over stdio. Xournal++ runs independently with the optional Lua plugin. The user explicitly shares one page and confirms a drawing or a page insertion from the editor.
+The desktop client starts the MCP server over stdio. Xournal++ runs independently with the optional Lua plugin. In manual mode the user shares a page and confirms a drawing or page insertion in the editor. On Linux the user can also authorize live reads and native drawings for one saved file in one configured root until Stop or expiry. [Editor session details](editor-session.md)
 
 | Component | Responsibility |
 | --- | --- |
@@ -37,4 +37,4 @@ Server startup prunes old exchange files. The Lua plugin uses the shipped editor
 
 ## Verification
 
-Run `npm test` to check search, linked assets, drawing validation, native authoring, MCP stdio and idempotent retries. Set `XOURNALPP_TEST_EXECUTABLE` to exercise actual rendering in the official editor as well. See [the manual verification procedure](verification.md).
+Run `npm test` to check search, linked assets, drawing validation, native authoring, MCP stdio and idempotent retries. Set `XOURNALPP_TEST_EXECUTABLE` to exercise actual rendering in the official editor as well. See the [manual verification procedure](verification.md) and the [runtime and test audit](audit-26.md).

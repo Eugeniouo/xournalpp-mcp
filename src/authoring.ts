@@ -6,7 +6,7 @@ import { gzip } from "node:zlib";
 import { z } from "zod";
 import { drawItem, drawing, escapeXml } from "./drawing.js";
 import type { Drawing } from "./drawing.js";
-import { readBounded } from "./files.js";
+import { hasFileCode, readBounded } from "./files.js";
 import type { Library } from "./notebooks.js";
 
 const compress = promisify(gzip);
@@ -55,8 +55,8 @@ export const notebookInput = z.strictObject({
 
 type NotebookInput = z.output<typeof notebookInput>;
 
-export type NativeStroke = Drawing["strokes"][number] & { type: "stroke"; fill?: number; pressure?: number[] };
-export type NativeText = Drawing["labels"][number] & { type: "text"; font: string };
+type NativeStroke = Drawing["strokes"][number] & { type: "stroke"; fill?: number; pressure?: number[] };
+type NativeText = Drawing["labels"][number] & { type: "text"; font: string };
 export type NativeItem = NativeStroke | NativeText;
 export type NativePage = {
   width: number;
@@ -131,10 +131,6 @@ export async function encodeNotebook(title: string, content: NativePage[]): Prom
   return file;
 }
 
-function hasCode(error: unknown, code: string): boolean {
-  return error instanceof Error && "code" in error && error.code === code;
-}
-
 export async function createNotebook(library: Library, input: NotebookInput, signal?: AbortSignal) {
   const root = library.roots[input.root - 1];
   if (!root) throw new Error("Choose a configured notebook root. Root numbering starts at 1.");
@@ -158,7 +154,7 @@ export async function createNotebook(library: Library, input: NotebookInput, sig
     signal?.throwIfAborted();
     try { await link(temporary, target); }
     catch (error) {
-      if (!hasCode(error, "EEXIST")) throw error;
+      if (!hasFileCode(error, "EEXIST")) throw error;
       const existing = await library.notebook(input.root + ":" + input.filename)
         .then((notebook) => readBounded(notebook.file, maxFile)).catch(() => undefined);
       if (!existing?.equals(data)) {
@@ -167,7 +163,7 @@ export async function createNotebook(library: Library, input: NotebookInput, sig
       status = "already_exists";
     }
   } finally {
-    await unlink(temporary).catch((error: unknown) => { if (!hasCode(error, "ENOENT")) throw error; });
+    await unlink(temporary).catch((error: unknown) => { if (!hasFileCode(error, "ENOENT")) throw error; });
   }
   return { notebook: input.root + ":" + input.filename, title: input.title, pages: input.pages.length, status };
 }
