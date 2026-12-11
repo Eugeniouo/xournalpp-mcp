@@ -118,7 +118,7 @@ For x86-64 Linux with glibc, install x64 Node.js **22.13 or newer** and Xournal+
 
    Use `--client codex` for Codex. For an AppImage outside PATH, set `XOURNALPP_EXECUTABLE` to its absolute executable path first. Run the printed registration command in Bash from your client project and check `claude mcp get xournalpp` or `codex mcp get xournalpp`. For an existing registration, inspect it first and preserve any custom roots and bridge settings when updating its server path. Ask the connected client to show page 1 of `circuits.xopp`.
 
-4. For live editing, enable **XournalppMcp** in **Plugin → Plugin Manager**, restart Xournal++, open the scratch notebook and choose **Share current page**. The client can now prepare a preview for you to confirm in the editor. Omit `--plugin` for notebook-only use.
+4. For manual editing, enable **XournalppMcp** in **Plugin → Plugin Manager**, restart Xournal++, open the scratch notebook and choose **Share current page**. The client can now prepare a preview for you to confirm in the editor. Omit `--plugin` for notebook-only use.
 
 **Upgrade and removal.** Each version installs under `${XDG_DATA_HOME:-$HOME/.local/share}/xournalpp-mcp/<version>/`. Repeating an identical install is safe. Install a new version alongside the old one and update the client to use its printed command and your chosen root. To roll back, point the client back to the previous version. If the plugin differs, move its existing directory aside before installing the new one. Restore that copy when rolling back.
 
@@ -170,7 +170,16 @@ Open a saved scratch copy of `circuits.xopp`. Choose **Plugin → Xournal++ MCP:
 
 ### Live editing on Linux (development build)
 
-Connect one local MCP client with exactly one notebook root. Enable the matching development plugin and install LuaGObject for the Lua version used by Xournal++. Open a saved, native-paper notebook and ask the client to **start live editing this file**. In Xournal++ choose **Plugin → Xournal++ MCP: Start live editing** and approve the displayed file, root and expiry.
+The development Linux archive can use the official Xournal++ Flatpak, which includes LuaGObject for its own Lua runtime. With Flathub configured, run the following from the extracted **development archive**, using one existing notebook directory:
+
+```bash
+flatpak install --user flathub com.github.xournalpp.xournalpp
+./install.sh --flatpak --client claude --root "$HOME/Notes"
+```
+
+Use `--client codex` for Codex. Run the printed registration in your client project, then restart the editor and open a saved, native-paper notebook from that directory in the **Flatpak**. Ask the client to start live editing the file. Choose **Plugin → Xournal++ MCP: Start live editing** and approve the displayed file, root and expiry. The plugin starts enabled on a fresh install. If you previously disabled it, enable it in Plugin Manager. Choose a notebook directory visible at the same path on the host and in the editor, such as `$HOME/Notes`. The installer checks directory identity and uses the Flatpak desktop profile. With an existing registration, preserve your chosen root and use the printed bridge, renderer and temporary directory. [Official Flatpak installation](https://xournalpp.github.io/installation/linux/) · [Flathub package manifest](https://github.com/flathub/com.github.xournalpp.xournalpp/blob/8b53b53f33d42e074bed5965b68de13cfb543ff3/com.github.xournalpp.xournalpp.yaml)
+
+For a native editor with LuaGObject already installed for its Lua ABI, use the existing `--plugin` installer. **Live editing status** in the plugin checks the binding inside the editor process.
 
 For the next 15 minutes the client can read the current page and add native drawings to that file in the approving window. For example, ask “Label the junction,” then “Add an arrow beside that label.” Each edit uses a fresh page capture. Use **Edit → Undo**, **Live editing status** or **Stop live editing** in the editor. Opening B pauses access; returning to the approved path A resumes it until expiry. Starting a new MCP connection requires fresh approval. Untitled files, PDF-backed pages and page insertion use the manual workflow. [Runtime requirements and verification](docs/editor-session.md)
 
@@ -212,7 +221,7 @@ The pilot reads standard gzip `.xopp` files. The assistant receives the pages it
 | Claude Desktop | The Windows MCPB manifest and the server extracted from the bundle are tested. Interactive verification remains open. |
 | Debian trixie, X11 | Xournal++ 1.3.8 (official x86_64 AppImage), Node 24.22.3. Both native rendering tests passed. Codex discovered the write tools. The GUI applied a text label to a shared public notebook. Its saved XML contained a native text element, and Undo removed it. |
 | Community Linux report | On Debian trixie, Openbox/X11, Xournal++ 1.3.5+dev (GTK4) and Node 20.19, cou645 (stemsee) reported 13/13 tests, reading handwriting with Claude Code and applying editable text. [Original report](https://github.com/xournalpp/xournalpp/discussions/7976#discussioncomment-20315163) |
-| Other environments | Server tests run in macOS and Ubuntu CI. Live editing on Wayland and in sandboxed Flatpak/Snap packages remains unverified. |
+| Other environments | Server tests run in macOS and Ubuntu CI. The development Flatpak installer is tested on Linux/X11. Wayland and Snap live editing remain unverified. |
 
 See [verification notes](docs/verification.md) for the editor test and known redraw behavior.
 

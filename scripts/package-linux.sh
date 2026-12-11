@@ -11,7 +11,7 @@ bundle="$work/$name"
 mkdir -p "$bundle/app/scripts"
 npm run build
 cp -R dist plugin examples LICENSE package.json package-lock.json "$bundle/app/"
-cp scripts/install-plugin.sh "$bundle/app/scripts/"
+cp scripts/install-plugin.sh scripts/xournalpp-flatpak.sh "$bundle/app/scripts/"
 cp scripts/install-linux.sh "$bundle/install.sh"
 cp README.md LICENSE "$bundle/"
 npm ci --prefix "$bundle/app" --omit=dev --ignore-scripts --no-audit --no-fund

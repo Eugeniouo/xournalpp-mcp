@@ -66,3 +66,22 @@ test("Linux STDIO server initializes the XDG bridge and uses configured notebook
     await client.close();
   }
 });
+
+test("Windows plugin installer preserves a modified plugin and unrelated files", {
+  skip: process.platform !== "win32",
+}, t => {
+  const config = mkdtempSync(join(tmpdir(), "Cours été "));
+  t.after(() => rmSync(config, { recursive: true, force: true }));
+  const install = () => spawnSync("pwsh", ["-NoProfile", "-File", "scripts/install-plugin.ps1", "-XournalConfig", config], { encoding: "utf8" });
+  const first = install();
+  assert.equal(first.status, 0, first.stderr);
+  assert.match(install().stdout, /Already installed/);
+  const dir = join(config, "plugins", "XournalppMcp");
+  writeFileSync(join(dir, "main.lua"), "local edits");
+  writeFileSync(join(dir, "keep.txt"), "mine");
+  const conflict = install();
+  assert.notEqual(conflict.status, 0);
+  assert.match(conflict.stderr, /Conflict/);
+  assert.equal(readFileSync(join(dir, "main.lua"), "utf8"), "local edits");
+  assert.equal(readFileSync(join(dir, "keep.txt"), "utf8"), "mine");
+});
