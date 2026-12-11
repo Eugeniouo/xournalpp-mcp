@@ -39,6 +39,7 @@ jobs:
           $env:MCP_PROBE_DIRECTORY = $dir
           New-Item -Type Directory "$dir/root" | Out-Null
           New-Item -Type Junction "$dir/alias" -Target "$dir/root" | Out-Null
+          Copy-Item examples/circuits.xopp "$dir/測試.xopp"
           foreach ($case in @('ascii','unicode')) {
             $env:MCP_PROBE_CASE = $case
             $name = if ($case -eq 'ascii') { 'Circuits.xopp' } else { '測試.xopp' }
@@ -52,6 +53,9 @@ jobs:
             }
             Get-Process xournalpp -ErrorAction SilentlyContinue | Select-Object Id, MainWindowTitle, Responding
             Get-Content $report
+            $expected = [Convert]::ToHexString([Text.Encoding]::UTF8.GetBytes($path))
+            if (!(Select-String -Path $report -SimpleMatch "document_hex true $expected" -Quiet)) { throw 'Document path bytes differ' }
+            if (!(Select-String -Path $report -SimpleMatch 'gio_info_alias true true, tag=2684354563' -Quiet)) { throw 'GIO did not identify junction' }
             Write-Host "Expected UTF-8 filename: $([Convert]::ToHexString([Text.Encoding]::UTF8.GetBytes($path)))"
             Get-Process xournalpp -ErrorAction SilentlyContinue | Stop-Process
             Start-Sleep -Seconds 2
@@ -85,7 +89,12 @@ jobs:
             Start-Process $exe -ArgumentList ('"{0}"' -f (Join-Path $env:LIVE_TEST_NOTES "$n.xopp"))
             Start-Sleep -Seconds 2
           }
-          node test/flatpak-live.mjs $package $env:LIVE_TEST_NOTES -- (Get-Command node).Source "$package/dist/cli.js" --root $env:LIVE_TEST_NOTES --xournal $exe
+          Push-Location $package
+          node setup-gemini.mjs --root $env:LIVE_TEST_NOTES $exe
+          $registration = (Get-Content -Raw gemini-project/.gemini/settings.json | ConvertFrom-Json).mcpServers.xournalpp
+          Pop-Location
+          $serverArgs = $registration.args
+          node test/flatpak-live.mjs $package $env:LIVE_TEST_NOTES -- $registration.command @serverArgs
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

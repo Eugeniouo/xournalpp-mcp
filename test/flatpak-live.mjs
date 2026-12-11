@@ -13,7 +13,7 @@ const { Client } = require("@modelcontextprotocol/sdk/client/index.js");
 const { StdioClientTransport } = require("@modelcontextprotocol/sdk/client/stdio.js");
 const env = { ...process.env };
 const separator = registration.indexOf("--");
-assert.ok(separator > 0);
+assert.ok(separator >= 0 && registration.length > separator + 1);
 for (let i = 0; i < separator; i++) {
   if (registration[i] === "--env") {
     const setting = registration[++i];
@@ -101,6 +101,13 @@ try {
   const stopped = await call("read_live_page");
   assert.equal(stopped.isError, true);
   assert.deepEqual(stopped.content, [{ type: "text", text: "Live editing stopped or expired. Request a new grant." }]);
+  if (windows) {
+    const manualStop = await call("stop_live_editing");
+    assert.equal(manualStop.structuredContent?.status, "stopped", manualStop.content[0].text);
+    menu("Plugin", "Xournal++ MCP: Share current page", "OK");
+    const shared = await call("read_shared_page");
+    assert.equal(shared.structuredContent?.notebook, "C.xopp", shared.content[0].text);
+  }
   assert.deepEqual(await readFile(file), savedA);
   assert.deepEqual(await readFile(otherFile), originalB);
   if (windows) assert.deepEqual(await readFile(join(root, "C.xopp")), originalB);

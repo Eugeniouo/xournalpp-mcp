@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { realpath as fsRealpath } from "node:fs";
+import { promisify } from "node:util";
 import { mkdir, realpath, rename, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -8,6 +10,7 @@ import { readOptionalBounded } from "./files.js";
 import { inside } from "./config.js";
 import type { Item } from "./drawing.js";
 
+const canonical = process.platform === "win32" ? promisify(fsRealpath.native) : realpath;
 const rejected = "Live editing stopped or expired. Request a new grant.";
 async function message(path: string, limit: number) {
   return (await readOptionalBounded(path, limit))?.toString("utf8") ?? "";
@@ -32,7 +35,7 @@ export class LiveEditing {
         /[^\x20-\x7e]/u.test(this.directory))) {
       throw new Error("Windows live editing requires a drive-letter notebook path and a private drive-letter bridge with an ASCII path. Manual sharing remains available.");
     }
-    if (await realpath(file) !== file || await realpath(root) !== root || !inside(root, file) || /[\x00-\x1f\x7f]/u.test(root + file) || !(await stat(file)).isFile()) throw new Error("Select a saved notebook in the configured root.");
+    if (await canonical(file) !== file || await canonical(root) !== root || !inside(root, file) || /[\x00-\x1f\x7f]/u.test(root + file) || !(await stat(file)).isFile()) throw new Error("Select a saved notebook in the configured root.");
     await this.stop();
     const token = randomUUID();
     const directory = join(this.directory, "live-" + token);
@@ -56,7 +59,7 @@ export class LiveEditing {
   private async active() {
     const s = this.session;
     if (!s || Date.now() >= s.expires * 1000) throw new Error(rejected);
-    if (await realpath(s.root) !== s.root || await realpath(s.file) !== s.file || !inside(s.root, s.file)) throw new Error("The authorized path changed.");
+    if (await canonical(s.root) !== s.root || await canonical(s.file) !== s.file || !inside(s.root, s.file)) throw new Error("The authorized path changed.");
     const status = await message(join(s.directory, "state"), 32);
     if (status !== "active") throw new Error(status === "" ? "Approve Start live editing in the editor first." : rejected);
     return s;

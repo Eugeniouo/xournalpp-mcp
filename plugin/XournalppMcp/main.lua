@@ -168,8 +168,8 @@ local function same_target(expected, current)
     return true
 end
 
-local function capture_page(directory, previous)
-    local id = new_id(directory)
+local function capture_page(directory, previous, id)
+    id = id or new_id(directory)
     local state = page_state()
     if previous then
         assert(directory == previous.directory and same_target(previous.state, state) and is_current(previous), "Share the current page manually.")
@@ -472,6 +472,7 @@ local function live_glib()
 end
 
 local function runtime_hint()
+    if windows then return "The editor could not load its LuaGObject runtime. Use the official Windows x64 package or Share current page." end
     return "LuaGObject is unavailable for " .. _VERSION ..
         ". On Linux, the Xournal++ Flathub package bundles it. Use the Linux archive installer with --flatpak. Manual sharing is available."
 end
@@ -567,7 +568,7 @@ local function live_tick(s)
         check()
         if op == "read" then
             clear_capture(s)
-            s.capture = capture_page(s.dir)
+            s.capture = capture_page(s.dir, nil, windows and s.glib.uuid_string_random() or nil)
             check()
         else
             assert(s.capture and op == "apply:" .. s.capture.id, "Read the live page again.")
