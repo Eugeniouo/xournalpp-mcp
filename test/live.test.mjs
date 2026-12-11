@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import { mkdir, readFile, symlink, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, symlink, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import test from "node:test";
 import { LiveEditing } from "../dist/live.js";
-import { fixture } from "./support.mjs";
+import { setTimeout as delay } from "node:timers/promises";
+import { fixture, id, image } from "./support.mjs";
 
 test("a live offer belongs to one connection, root, and canonical file", { skip: process.platform !== "linux" }, async t => {
   const home = await fixture(t);
@@ -31,4 +32,64 @@ test("a live offer belongs to one connection, root, and canonical file", { skip:
   await client.stop();
   await assert.rejects(readFile(offer), { code: "ENOENT" });
   await assert.rejects(client.read(), /stopped or expired/);
+});
+
+test("live commands exchange the captured image and native draft, and recheck consent after a read", { skip: process.platform !== "linux" }, async t => {
+  const root = await fixture(t);
+  const file = join(root, "A.xopp");
+  await writeFile(file, "");
+  const client = new LiveEditing(root, [root]);
+  await client.request(file);
+  const token = await readFile(join(root, "live-invite"), "utf8");
+  const directory = join(root, "live-" + token);
+  const state = join(directory, "state");
+  await writeFile(state, "active");
+
+  // Model the editor's on-disk mailbox. The real editor and its Undo stack are checked separately.
+  const requests = new Set();
+  async function replyTo(operation, prepare) {
+    const command = join(directory, "command");
+    for (let attempt = 0; attempt < 200; attempt++) {
+      const value = await readFile(command, "utf8").catch(error => {
+        if (error.code !== "ENOENT") throw error;
+      });
+      if (!value) { await delay(20); continue; }
+      const [request, expires, actual] = value.split("\t");
+      assert.match(request, /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/);
+      assert.ok(!requests.has(request), "each command needs a fresh request ID");
+      requests.add(request);
+      assert.equal(actual, operation);
+      assert.ok(Number(expires) * 1000 > Date.now());
+      await unlink(command);
+      await prepare();
+      await writeFile(join(directory, "reply.tmp"), request + "\tok");
+      await rename(join(directory, "reply.tmp"), join(directory, "reply"));
+      return;
+    }
+    assert.fail("The live command never arrived");
+  }
+
+  const [snapshot] = await Promise.all([client.read(), replyTo("read", async () => {
+    await writeFile(join(directory, id + ".capture"), ["1", id, 1, 200, 300, 1, "412e786f7070"].join("\t"));
+    await writeFile(join(directory, id + ".png"), image);
+    await writeFile(join(directory, "snapshot.ready"), id + "\n");
+  })]);
+  assert.deepEqual(snapshot, { data: {
+    captureId: id, notebook: "A.xopp", page: 1, width: 200, height: 300, saved: true, insertPageAvailable: false,
+  }, image });
+
+  const [result] = await Promise.all([
+    client.apply(id, "Live", [{ type: "text", at: [11, 27], text: "Ω", size: 14, color: "#123456" }]),
+    replyTo("apply:" + id, async () => {
+      assert.equal(await readFile(join(directory, id + ".draft"), "utf8"),
+        "1\t" + id + "\t4c697665\ntext\t123456\t14\t11\t27\tcea9\n");
+      await writeFile(join(directory, id + ".outcome"), "applied\n");
+    }),
+  ]);
+  assert.deepEqual(result, { captureId: id, status: "applied" });
+
+  await Promise.all([
+    assert.rejects(client.read(), /stopped or expired/),
+    replyTo("read", () => writeFile(state, "stopped")),
+  ]);
 });

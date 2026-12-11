@@ -28,9 +28,14 @@ try {
   for (const name of ["search_notebooks", "read_page", "create_notebook", "prepare_drawing", "prepare_insert_page", "request_live_editing", "read_live_page", "apply_live_drawing", "stop_live_editing"]) {
     assert.ok(tools.some(tool => tool.name === name), name);
   }
-  const result = await client.callTool({ name: "search_notebooks", arguments: { query: "energy" } });
+  const energy = await client.callTool({ name: "search_notebooks", arguments: { query: "energy" } });
+  assert.ok(energy.structuredContent.matches.some(hit => hit.notebook === "1:energy.xopp" && hit.match === "filename"));
+  const result = await client.callTool({ name: "search_notebooks", arguments: { query: "Kirchhoff" } });
   assert.notEqual(result.isError, true);
-  assert.ok(result.structuredContent.matches.length);
+  assert.deepEqual(result.structuredContent.matches, [{
+    notebook: "1:circuits.xopp", page: 1, match: "typed_text",
+    excerpt: "Kirchhoff current law: the current entering a junction equals the current leaving it.",
+  }]);
   if (process.argv[3]) {
     const page = await client.callTool({ name: "read_page", arguments: { notebook: "1:circuits.xopp", page: 1 } });
     assert.match(page.structuredContent.text, /Kirchhoff/);

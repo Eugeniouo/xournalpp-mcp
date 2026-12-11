@@ -63,7 +63,7 @@ test("a missing PDF preserves typed text and DTD documents are rejected", async 
   await writeFile(join(root, "notes.xopp.bg.pdf"), "%PDF-1.4");
   await lib.backgroundFiles(parsed);
   await writeFile(file, gzipSync(document([{ text: "example" }]).replace("<xournal ", "<!DOCTYPE xournal><xournal ")));
-  await assert.rejects(decodeNotebook(file, "1:notes.xopp"), /DTD/);
+  await assert.rejects(decodeNotebook(file), /DTD/);
 });
 
 test("preview stages the same notebook revision and copies only resolved backgrounds", async (t) => {
@@ -79,7 +79,7 @@ test("preview stages the same notebook revision and copies only resolved backgro
   await notebook(file, [{ text: "Version two" }]);
 
   const stagedFile = await stagePreview(lib, version, previewRoot);
-  const staged = await decodeNotebook(stagedFile, "preview");
+  const staged = await decodeNotebook(stagedFile);
   assert.equal(staged.pages[0].text, "Version & one");
   assert.deepEqual(staged.assets, [{ kind: "pdf", domain: "absolute", filename: "background-0.pdf" }]);
   assert.equal(await readFile(join(previewRoot, "background-0.pdf"), "utf8"), "%PDF-1.4 preview fixture");
@@ -183,7 +183,7 @@ test("a fresh capture after Save As accepts one of two competing edits", async (
 test("insertion stages a dense native page and preserves its fill and layers", async (t) => {
   const root = await fixture(t);
   const bridge = new Bridge(root);
-  const source = await decodeNotebook(fileURLToPath(new URL("../examples/energy.xopp", import.meta.url)), "1:energy.xopp");
+  const source = await decodeNotebook(fileURLToPath(new URL("../examples/energy.xopp", import.meta.url)));
   const page = importPage(source.xml, 1);
   assert.equal(page.layers.length, 5);
   assert.ok(page.layers.flatMap((layer) => layer.groups.flat()).some((item) => item.fill === 255));

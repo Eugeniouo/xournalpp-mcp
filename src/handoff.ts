@@ -4,7 +4,7 @@ import { z } from "zod";
 import { Bridge, captureId } from "./bridge.js";
 import { defaultBridge } from "./config.js";
 import { drawItem } from "./drawing.js";
-import { readBounded } from "./files.js";
+import { hasFileCode, readBounded } from "./files.js";
 
 const response = z.strictObject({
   version: z.literal(1), captureId,
@@ -22,7 +22,7 @@ async function main(args: string[]) {
       const path = join(bridge.path, name);
       try { await writeFile(path, "xournalpp-mcp\n", freshFile); }
       catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== "EEXIST" ||
+        if (!hasFileCode(error, "EEXIST") ||
             (await readBounded(path, 32)).toString() !== "xournalpp-mcp\n") throw error;
       }
     }
@@ -58,7 +58,7 @@ async function main(args: string[]) {
     const path = resolve(directory, "preview.png");
     try { await writeFile(path, rendition, freshFile); }
     catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "EEXIST" ||
+      if (!hasFileCode(error, "EEXIST") ||
           !(await readBounded(path, rendition.length)).equals(rendition)) {
         throw new Error("Draft prepared, but preview could not be written. Check the capture folder and retry the same response.");
       }
