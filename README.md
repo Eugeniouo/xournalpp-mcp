@@ -191,6 +191,8 @@ Without LuaGObject, **Apply drawing and share updated page** combines acceptance
 
 ## Use a browser chat manually
 
+For direct connections, see the [browser account requirements and source-only Linux/X11 experiment](docs/browser-connectors.md). The v0.5.0 installers provide the manual browser workflow below.
+
 The v0.5.0 Windows ZIP and Linux archive include a local handoff helper for chats that accept images. Install and enable the XournalppMcp plugin (Linux: `./install.sh --plugin`; Windows: `.\install-plugin.ps1`), then restart Xournal++. From the folder containing `dist` (the installed version directory on Linux, the extracted ZIP on Windows), run:
 
 1. Run `node dist/handoff.js init` once. Open a saved notebook, select the page and choose **Plugin → Xournal++ MCP: Share current page**.

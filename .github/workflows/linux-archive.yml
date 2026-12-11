@@ -73,8 +73,13 @@ jobs:
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
           flatpak install --user --noninteractive --no-related flathub com.github.xournalpp.xournalpp
           flatpak info com.github.xournalpp.xournalpp
-      - name: Exercise the archive, live consent, two edits and Undo on X11
+      - name: Build the source-only HTTP experiment
         if: matrix.display == 'x11'
+        run: npm ci && npm run build
+      - name: Exercise two X11 editors over STDIO and authenticated loopback HTTP
+        if: matrix.display == 'x11'
+        env:
+          GDK_BACKEND: x11
         run: xvfb-run -a -s '-screen 0 1280x1024x24' dbus-run-session -- scripts/check-flatpak.sh artifacts/*.tar.gz
 
       - name: Exercise the archive and live editor on native Wayland
