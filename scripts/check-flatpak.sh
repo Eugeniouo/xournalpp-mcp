@@ -29,7 +29,10 @@ editors=()
 cleanup() {
   for editor in "${editors[@]}"; do kill "$editor" 2>/dev/null || true; done
   for editor in "${editors[@]}"; do wait "$editor" || true; done
-  cat "$work"/editor-*.log
+  for log in "$work"/editor-*.log; do
+    echo "=== ${log##*/} (${GDK_BACKEND:-default display}) ==="
+    cat "$log"
+  done
   rm -rf -- "$work" "$notes"
 }
 trap cleanup EXIT
