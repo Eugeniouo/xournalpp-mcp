@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -17,6 +18,7 @@ assert.ok(new Resvg('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="
 const bridge = await mkdtemp(join(tmpdir(), "xournalpp-release-"));
 const client = new Client({ name: "release-check", version: "1.0.0" });
 try {
+  execFileSync(process.execPath, [join(root, "dist/handoff.js"), "init"], { env: { ...process.env, XOURNALPP_MCP_BRIDGE: bridge } });
   await client.connect(new StdioClientTransport({
     command: process.execPath,
     args: [join(root, "dist/cli.js"), "--root", join(root, "examples"), "--bridge-dir", bridge, ...(process.argv[3] ? ["--xournal", process.argv[3]] : [])],

@@ -168,6 +168,17 @@ Start the MCP server before sharing. It initializes `${XDG_STATE_HOME:-$HOME/.lo
 
 Open a saved scratch copy of `circuits.xopp`. Choose **Plugin → Xournal++ MCP: Share current page**, request a preview of a text label, then choose **Apply drawing** and confirm the page and layer. Use **Edit → Undo** to remove the label. Each capture accepts one draft. With the updated source plugin, choose **Share updated page** in the success dialog to continue drawing on the same page. Ask the assistant to read the updated shared page before preparing the next edit. **Done** finishes without sharing again. After Undo, share again for a preview of the reverted page. For an untitled page, save the notebook, share again and prepare a fresh draft before applying.
 
+## Use a browser chat manually
+
+The next Windows ZIP and Linux archive include a local handoff helper for chats that accept images. Install and enable the XournalppMcp plugin (Linux: `./install.sh --plugin`; Windows: `.\install-plugin.ps1`), then restart Xournal++. From the folder containing `dist` (the installed version directory on Linux, the extracted ZIP on Windows), run:
+
+1. Run `node dist/handoff.js init` once. Open a saved notebook, select the page and choose **Plugin → Xournal++ MCP: Share current page**.
+2. Run `node dist/handoff.js export "scratch"`, replacing `scratch` with an existing private folder. Open the capture folder printed by the command. Review **page.png**, manually attach that image to your chosen chat, and paste **prompt.txt** together with your question.
+3. Save the raw JSON reply as **reply.json**. Run `node dist/handoff.js import "capture-folder" "path/to/reply.json"` using the printed capture folder and your reply file. Open **preview.png** in the capture folder.
+4. In Xournal++ choose **Plugin → Xournal++ MCP: Apply drawing**. Check the notebook, page, layer and object counts, then choose **Apply** or **Cancel**. Use **Edit → Undo** for each inserted object.
+
+Only native text labels and straight pen strokes are accepted (up to 32 items, 32 KiB of JSON). The helper operates offline. You choose what to send to the chat and can remove the scratch folder afterward. If the capture expires after 15 minutes, you change the target, or a different draft is already pending, share again and generate a response for the new capture. Chat image support and response quality depend on the provider and plan.
+
 ## Work from chat
 
 | Task | How it works |

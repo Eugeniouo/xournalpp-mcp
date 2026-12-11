@@ -60,3 +60,15 @@ assert(pixels == "AA")
 path = "/other/Saved.xopp" -- Even identical pixels and basename cannot transfer consent.
 xournalppMcpReshare(2)
 assert(latest() == second)
+
+-- Recheck both the target and its pixels between preview and confirmation.
+xournalppMcpShare()
+draft()
+pixels = "student changed page"
+xournalppMcpConfirm(1)
+assert(read(latest() .. ".outcome") == "rejected\n" and pixels == "student changed page")
+xournalppMcpShare()
+draft()
+path = "/another/Saved.xopp"
+xournalppMcpConfirm(1)
+assert(read(latest() .. ".outcome") == "rejected\n" and pixels == "student changed page")
