@@ -21,6 +21,14 @@ $editor = (Get-ChildItem "$work/editor" -Recurse -Filter xournalpp-wrapper.exe |
 & $editor --version
 Set-Location "$work/package"
 ./install-plugin.ps1
+# Seed the same enabled-plugin preference that Plugin Manager saves, only in the fresh runner profile.
+$config = Join-Path $env:LOCALAPPDATA 'xournalpp'
+$pluginPath = Join-Path $config 'plugins/XournalppMcp'
+$xml = [xml]('<settings><property name="pluginEnabled" value=""/></settings>')
+$xml.settings.property.SetAttribute('value', (Get-Item $pluginPath).FullName)
+$settings = Join-Path $config 'settings.xml'
+if (Test-Path $settings) { throw 'Expected a fresh Xournal++ profile' }
+$xml.Save($settings)
 node ./setup-gemini.mjs --root $vault $editor
 Set-Location gemini-project
 $env:GEMINI_CLI_HOME = "$work/gemini-home"
@@ -48,4 +56,8 @@ $candidates = @("$env:LOCALAPPDATA/Programs/Obsidian/Obsidian.exe", "$env:Progra
 $obsidian = $candidates | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
 if (!$obsidian) { throw "Obsidian setup exited successfully but the executable was absent from $candidates" }
 npm.cmd install --prefix "$work/driver" playwright-core@1.57.0 --no-audit --no-fund
+$ocr = "$env:ProgramFiles/Tesseract-OCR/tesseract.exe"
+if (!(Test-Path $ocr)) { choco install tesseract --yes --no-progress }
+$env:PATH = (Split-Path $ocr) + ';' + $env:PATH
+python -m pip install --disable-pip-version-check pywinauto==0.6.9 Pillow==11.3.0 pytesseract==0.3.13
 node "$repo/test/windows-client.mjs" $work "$repo/artifacts/obsidian-embed.png" $obsidian

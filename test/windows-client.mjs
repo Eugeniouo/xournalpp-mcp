@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 
@@ -26,17 +27,6 @@ try {
     assert.ok(!result.isError, JSON.stringify(result.content[0]).slice(0, 240));
     return result;
   }
-  const created = await call('create_notebook', {
-    filename: 'Lecture A.xopp', title: 'Synthetic lecture',
-    pages: [{width: 300, height: 240, layers: [{name: 'Lecture', items: [
-      {type: 'text', at: [40, 40], text: 'Slope A'},
-      {type: 'line', from: [40, 120], to: [240, 120], color: '#D02020', width: 6},
-    ]}]}],
-  });
-  const read = await call('read_page', {notebook: created.structuredContent.notebook, page: 1});
-  assert.match(read.structuredContent.text, /Slope A/);
-  assert.ok(read.content.some(item => item.type === 'image' && item.mimeType === 'image/png'));
-  console.log('SDK created a native notebook and read its text and Xournal++ PNG.');
   const profile = join(work, 'appdata', 'obsidian');
   processHandle = spawn(obsidian, [
     '--user-data-dir=' + profile, '--remote-debugging-port=0', '--remote-debugging-address=127.0.0.1',
@@ -73,6 +63,17 @@ try {
   }
   window.setDefaultTimeout(45000);
   if (await window.locator('.modal-container').first().isVisible()) await window.keyboard.press('Escape');
+  const created = await call('create_notebook', {
+    filename: 'Lecture A.xopp', title: 'Synthetic lecture',
+    pages: [{width: 300, height: 240, layers: [{name: 'Lecture', items: [
+      {type: 'text', at: [40, 40], text: 'Slope A'},
+      {type: 'line', from: [40, 120], to: [240, 120], color: '#D02020', width: 6},
+    ]}]}],
+  });
+  const read = await call('read_page', {notebook: created.structuredContent.notebook, page: 1});
+  assert.match(read.structuredContent.text, /Slope A/);
+  assert.ok(read.content.some(item => item.type === 'image' && item.mimeType === 'image/png'));
+  console.log('SDK created a native notebook and read its text and Xournal++ PNG.');
   await window.waitForFunction(() => app.vault.getAbstractFileByPath('Lecture A.pdf'));
   await window.evaluate(async () => {
     await app.workspace.getLeaf().openFile(app.vault.getAbstractFileByPath('Index.md'), {state: {mode: 'preview'}});
@@ -94,6 +95,34 @@ try {
   });
   assert.ok(redInk > 0.8, 'Expected red ink across the middle of the displayed PDF');
   await embed.screenshot({path: screenshot});
+  await call('open_notebook', {notebook: created.structuredContent.notebook, page: 1});
+  function edit(action) {
+    execFileSync('python', [fileURLToPath(new URL('./windows-client.py', import.meta.url)), action,
+      vault, dirname(screenshot)], {stdio: 'inherit', timeout: 90000});
+  }
+  edit('share');
+  const {captureId} = (await call('read_shared_page', {})).structuredContent;
+  const draft = await call('prepare_insert_page', {captureId, description: 'Tangent B', source: {
+    type: 'authored', page: {width: 300, height: 240, layers: [{name: 'Tangent', items: [
+      {type: 'text', at: [40, 40], text: 'Tangent B'},
+      {type: 'arrow', from: [40, 90], to: [240, 120]},
+    ]}]},
+  }});
+  assert.equal(draft.structuredContent.destinationPage, 2);
+  assert.ok(draft.content.some(item => item.type === 'image'));
+  edit('cancel');
+  assert.equal((await call('get_drawing_status', {captureId})).structuredContent.status, 'pending');
+  edit('insert');
+  assert.equal((await call('get_drawing_status', {captureId})).structuredContent.status, 'applied');
+  await embed.locator('.page[data-page-number="2"]').waitFor({state: 'attached'});
+  const second = embed.locator('.page[data-page-number="2"]');
+  await second.scrollIntoViewIfNeeded();
+  await second.locator('.textLayer').getByText('Tangent B', {exact: true}).waitFor({state: 'attached'});
+  await embed.screenshot({path: join(dirname(screenshot), 'obsidian-inserted.png')});
+  edit('undo');
+  await second.waitFor({state: 'detached'});
+  await embed.locator('.textLayer').getByText('Slope A', {exact: true}).waitFor({state: 'attached'});
+  await embed.screenshot({path: join(dirname(screenshot), 'obsidian-undo.png')});
   assert.deepEqual(await readFile(join(vault, 'Index.md')), markdown);
   console.log('Created and read native text/ink via STDIO; the Obsidian reading view rendered the exported PDF.');
 } catch (error) {

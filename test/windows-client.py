@@ -1,30 +1,85 @@
-"""Inspect the real Xournal++ window on the disposable Windows runner."""
+"""Drive only the synthetic Xournal++ window and its production confirmation dialogs."""
+import gzip
 import os
 from pathlib import Path
+import re
 import sys
+from time import monotonic, sleep
+from xml.etree import ElementTree
 
-from pywinauto import Desktop
-from pywinauto.findwindows import ElementNotFoundError
-from pywinauto.timings import TimeoutError
+import pytesseract
+from pywinauto import Desktop, mouse
+from pywinauto.keyboard import send_keys
 
 
-def main():
+def words(image):
+    data = pytesseract.image_to_data(image.resize((image.width * 2, image.height * 2)),
+                                     config="--psm 11", output_type=pytesseract.Output.DICT)
+    return [(re.sub("[^a-z0-9]", "", text.lower()), (x + w / 2) / 2, (y + h / 2) / 2)
+            for text, x, y, w, h in zip(data["text"], data["left"], data["top"], data["width"], data["height"])
+            if text.strip()]
+
+
+def locate(tokens, phrase):
+    needed = phrase.lower().split()
+    for i, (_, x, y) in enumerate(tokens):
+        if [word for word, _, _ in tokens[i:i + len(needed)]] == needed:
+            return int(x), int(y)
+    return None
+
+
+def click(window, phrase, artifacts, required=None):
+    for _ in range(4):
+        image = window.capture_as_image()
+        tokens = words(image)
+        point = locate(tokens, phrase)
+        if point and (not required or locate(tokens, required)):
+            rect = window.rectangle()
+            mouse.click(coords=(rect.left + point[0], rect.top + point[1]))
+            sleep(0.5)
+            return
+        sleep(0.4)
+    image.save(artifacts / "editor-checkpoint.png")
+    raise RuntimeError(f"Missing {phrase!r} in synthetic window: {[t[0] for t in tokens]}")
+
+
+def run(action, vault, artifacts):
     if os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted":
-        raise RuntimeError("Use only in the synthetic hosted Windows test")
-    window = Desktop(backend="win32").window(title_re=r".*Lecture A.*Xournal\+\+.*")
-    try:
-        window.wait("visible", timeout=30)
-    except (ElementNotFoundError, TimeoutError):
-        print("Editor interaction unverified: no visible synthetic notebook window.")
-        return
+        raise RuntimeError("Use only in the disposable hosted test")
+    desktop = Desktop(backend="win32")
+    window = desktop.window(title_re=r".*Lecture A.*Xournal\+\+.*")
+    window.wait("visible", timeout=30)
     window.set_focus()
-    image = window.capture_as_image()
-    if not image or not any(r > 150 and g < 80 and b < 80 for r, g, b in image.convert("RGB").getdata()):
-        print("Editor interaction unverified: native window did not show the synthetic red ink.")
-        return
-    image.save(Path(sys.argv[1]) / "xournal-window.png")
-    print("Observed the synthetic notebook in the native Xournal++ window.")
+    if action == "undo":
+        for _ in range(12):
+            send_keys("^z")
+            sleep(0.3)
+            send_keys("^s")
+            sleep(0.6)
+            with gzip.open(vault / "Lecture A.xopp") as saved:
+                if len(ElementTree.parse(saved).findall("page")) == 1:
+                    return
+        raise RuntimeError("Native Undo did not restore the original page count")
+
+    # The production GTK menu overlays its owning window. Read the visible labels.
+    if action == "share":
+        window.capture_as_image().save(artifacts / "xournal-window.png")
+    click(window, "plugin", artifacts)
+    click(window, "share current page" if action == "share" else "insert prepared page", artifacts)
+    # GTK dialogs can have a separate HWND or be transient over the editor.
+    foreground = desktop.get_active()
+    if foreground.process_id() != window.process_id():
+        raise RuntimeError("Unexpected foreground application")
+    if action == "share":
+        click(foreground, "ok", artifacts, "shared")
+    else:
+        foreground.capture_as_image().save(artifacts / "insert-confirmation.png")
+        click(foreground, "cancel" if action == "cancel" else "insert", artifacts, "page 2")
+        if action == "insert":
+            click(desktop.get_active(), "ok", artifacts, "page inserted")
+            window.set_focus()
+            send_keys("^s")
 
 
 if __name__ == "__main__":
-    main()
+    run(sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3]))

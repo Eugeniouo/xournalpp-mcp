@@ -23,17 +23,6 @@ jobs:
       - name: Run synthetic vault check
         shell: pwsh
         run: ./test/windows-client.ps1
-      - name: Inspect the synthetic notebook in Xournal++
-        if: always() && !cancelled()
-        shell: pwsh
-        run: |
-          $work = Join-Path $env:RUNNER_TEMP 'client acceptance'
-          $source = Join-Path $work 'Vault école/Lecture A.xopp'
-          if (!(Test-Path $source)) { Write-Output 'No synthetic notebook available'; return }
-          $editor = (Get-ChildItem "$work/editor" -Recurse -Filter xournalpp-wrapper.exe | Select-Object -First 1).FullName
-          Start-Process $editor -ArgumentList ('"' + $source + '"')
-          python -m pip install --disable-pip-version-check pywinauto==0.6.9 Pillow==11.3.0
-          python test/windows-client.py artifacts
       - uses: actions/upload-artifact@v4
         if: always() && !cancelled()
         with:
