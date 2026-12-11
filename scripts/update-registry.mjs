@@ -6,7 +6,7 @@ assert.match(hash, /^[a-f0-9]{64}$/);
 const file = new URL("../server.json", import.meta.url);
 const metadata = JSON.parse(await readFile(file, "utf8"));
 metadata.version = version;
-metadata.description = "Create, read and insert editable Xournal++ notebooks and full pages. Windows pilot.";
+metadata.description = "Create, read and annotate editable Xournal++ notebooks with scoped live editing.";
 metadata.packages[0].identifier = "https://github.com/Eugeniouo/xournalpp-mcp/releases/download/v" + version + "/xournalpp-mcp-" + version + "-win-x64.mcpb";
 metadata.packages[0].fileSha256 = hash;
 await writeFile(file, JSON.stringify(metadata, null, 2) + "\n");

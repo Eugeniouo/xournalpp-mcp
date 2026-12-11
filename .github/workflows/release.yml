@@ -83,6 +83,7 @@ jobs:
           for file in "$prefix-win-x64.zip" "$prefix-win-x64.mcpb" "$prefix-linux-x64.tar.gz"; do
             test -s "$file"
           done
+          sha256sum "$prefix-win-x64.zip" "$prefix-win-x64.mcpb" "$prefix-linux-x64.tar.gz" "$prefix-linux-x64.tar.gz.sha256" SHA256SUMS.txt
       - name: Prepare registry metadata for the verified Windows MCPB
         run: |
           version=$(jq -er .version package.json)
@@ -94,6 +95,7 @@ jobs:
             .packages[0].fileSha256 == $h and .packages[0].registryType == "mcpb" and
             .packages[0].transport.type == "stdio"' server.json
           cp server.json assets/server.json
+          jq . server.json
       - uses: actions/upload-artifact@v4
         with:
           name: verified-release-assets
