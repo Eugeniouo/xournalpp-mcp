@@ -4,11 +4,11 @@
 [![Windows pilot](https://img.shields.io/github/v/release/Eugeniouo/xournalpp-mcp?include_prereleases&label=pilot)](https://github.com/Eugeniouo/xournalpp-mcp/releases)
 [![MIT](https://img.shields.io/badge/license-MIT-163c68)](LICENSE)
 
-An open-source Model Context Protocol (MCP) server for [Xournal++](https://github.com/xournalpp/xournalpp), the handwritten note-taking and PDF annotation app. Create editable `.xopp` notebooks, read handwritten pages, and add native pen strokes, text, diagrams, or full pages from an AI chat. Designed for local MCP clients such as Codex and Claude Desktop. Use the Windows x64 package or the [Linux source setup](#linux-source-setup).
+An open-source Model Context Protocol (MCP) server for [Xournal++](https://github.com/xournalpp/xournalpp), the handwritten note-taking and PDF annotation app. Create editable `.xopp` notebooks, read handwritten pages, and add native pen strokes, text, diagrams, or full pages from an AI chat. Designed for local MCP clients such as Codex and Claude Desktop. Use the Windows x64 package or the [Linux x64 archive](#install-on-linux).
 
 Unlike a generated screenshot, native notes remain editable in Xournal++: select individual strokes, change layers, and undo applied drawings. Use it for lecture notes, annotated diagrams, mathematics, and creative sketchbooks.
 
-[Install on Windows](#install-on-windows) · [Connect Gemini CLI](#gemini-cli) · [Download v0.3.0](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.3.0) · [Reproduce the examples](examples/README.md) · [Browse on Glama](https://glama.ai/mcp/servers/Eugeniouo/xournalpp-mcp)
+[Install on Linux](#install-on-linux) · [Install on Windows](#install-on-windows) · [Connect Gemini CLI](#gemini-cli) · [Download v0.3.0](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.3.0) · [Reproduce the examples](examples/README.md) · [Browse on Glama](https://glama.ai/mcp/servers/Eugeniouo/xournalpp-mcp)
 
 ## Editable example
 
@@ -93,6 +93,36 @@ npm.cmd run build
 ```
 
 In Xournal++ enable the plugin if needed and restart the editor. Use the client setup above with `dist\cli.js` and your notebook folder from the checkout. For Claude Desktop, use the manual JSON setup with those paths. Restart the client after updating its settings.
+
+## Install on Linux
+
+For x86-64 Linux with glibc, install x64 Node.js **22.13 or newer** and Xournal++ (tested with 1.3.8). The archive includes the compiled server, runtime packages, public examples and optional Lua plugin. Installation runs offline with Bash and standard GNU utilities. Debian trixie and Ubuntu are the tested configurations. Other distributions, musl and ARM builds remain unverified.
+
+1. Open [GitHub Releases](https://github.com/Eugeniouo/xournalpp-mcp/releases). Under **Assets**, download `xournalpp-mcp-<version>-linux-x64.tar.gz` and its matching `.tar.gz.sha256` into an empty folder. Public release downloads work without signing in. The v0.3.0 release contains Windows installers only. Until a later release lists the Linux archive, use the [Linux source setup](#linux-source-setup). For pre-release testing, signed-in reviewers can download the temporary artifacts from [CI runs](https://github.com/Eugeniouo/xournalpp-mcp/actions/workflows/release.yml).
+2. From the folder containing the two downloaded files, run:
+
+   ```bash
+   sha256sum -c xournalpp-mcp-*-linux-x64.tar.gz.sha256
+   tar -xzf xournalpp-mcp-*-linux-x64.tar.gz
+   cd xournalpp-mcp-*-linux-x64/
+   ./install.sh
+   ```
+
+3. For client setup, run the installer again with one **existing absolute notebook directory** of your choice. For a first test with public data, make a scratch copy:
+
+   ```bash
+   notes=$(mktemp -d "$HOME/xournalpp-demo.XXXXXXXX")
+   cp app/examples/circuits.xopp "$notes/"
+   ./install.sh --client claude --root "$notes" --plugin
+   ```
+
+   Use `--client codex` for Codex. For an AppImage outside PATH, set `XOURNALPP_EXECUTABLE` to its absolute executable path first. Run the printed registration command in Bash from your client project and check `claude mcp get xournalpp` or `codex mcp get xournalpp`. For an existing registration, inspect it first and preserve any custom roots and bridge settings when updating its server path. Ask the connected client to show page 1 of `circuits.xopp`.
+
+4. For live editing, enable **XournalppMcp** in **Plugin → Plugin Manager**, restart Xournal++, open the scratch notebook and choose **Share current page**. The client can now prepare a preview for you to confirm in the editor. Omit `--plugin` for notebook-only use.
+
+**Upgrade and removal.** Each version installs under `${XDG_DATA_HOME:-$HOME/.local/share}/xournalpp-mcp/<version>/`. Repeating an identical install is safe. Install a new version alongside the old one and update the client to use its printed command and your chosen root. To roll back, point the client back to the previous version. If the plugin differs, move its existing directory aside before installing the new one. Restore that copy when rolling back.
+
+To remove a version, disconnect its client registration and run `./install.sh --uninstall` from the matching extracted archive. It moves the matching server to the backup path it prints and stops on conflicts. Delete the backup after checking it. For full plugin removal, disable it, restart Xournal++ and move `${XDG_CONFIG_HOME:-$HOME/.config}/xournalpp/plugins/XournalppMcp` aside. Notebook folders and bridge state stay in place.
 
 ## Linux source setup
 
