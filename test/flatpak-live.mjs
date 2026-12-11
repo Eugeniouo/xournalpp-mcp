@@ -62,7 +62,7 @@ try {
     assert.equal(applied.structuredContent?.status, "applied", applied.content[0].text);
   }
   await saved(["Flatpak 1", "Flatpak 2"]);
-  menu("Edit", "Undo");
+  menu("Edit", "Undo: Insert elements");
   const afterUndo = await call("read_live_page");
   assert.ok(firstEditImage);
   assert.ok(afterUndo.content.some(part => part.type === "image" && part.data === firstEditImage),
