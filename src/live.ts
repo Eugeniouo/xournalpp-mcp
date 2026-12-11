@@ -20,7 +20,7 @@ export class LiveEditing {
   private session?: { directory: string; file: string; root: string; bridge: Bridge; expires: number; submitted?: string };
   private busy = false;
 
-  constructor(private readonly directory: string, private readonly roots: string[]) {}
+  constructor(private readonly directory: string, private readonly roots: string[], private readonly transport?: "stdio") {}
 
   async exclusive<T>(run: () => Promise<T>) {
     if (this.busy) throw new Error("Another live request is in progress.");
@@ -29,7 +29,10 @@ export class LiveEditing {
   }
 
   async request(file: string) {
-    if ((process.platform !== "linux" && process.platform !== "win32") || this.roots.length !== 1) throw new Error("Live editing requires Linux or Windows and exactly one configured notebook root.");
+    const windowsStdio = process.platform === "win32" && process.arch === "x64" && this.transport === "stdio";
+    if ((process.platform !== "linux" && !windowsStdio) || this.roots.length !== 1) {
+      throw new Error("Live editing requires Linux or Windows x64 stdio and exactly one configured notebook root.");
+    }
     const root = this.roots[0]!;
     if (process.platform === "win32" && (!/^[a-z]:\\/i.test(file) || !/^[a-z]:\\/i.test(this.directory) ||
         /[^\x20-\x7e]/u.test(this.directory) || await canonical(this.directory) !== this.directory)) {

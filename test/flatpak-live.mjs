@@ -77,6 +77,14 @@ try {
       items: [{ type: "text", at: [100, 210 + n * 22], text: "Flatpak " + n }],
     });
     assert.equal(applied.structuredContent?.status, "applied", applied.content[0].text);
+    if (windows && n === 1) {
+      const retry = await call("apply_live_drawing", {
+        captureId: previousId, description: "Consumed revision",
+        items: [{ type: "text", at: [100, 276], text: "Must not appear" }],
+      });
+      assert.equal(retry.isError, true);
+      assert.match(retry.content[0].text, /already had a live edit submitted/);
+    }
   }
   assert.deepEqual(await readFile(file), originalA, "Live edits must remain unsaved until the editor saves");
   await saved(["Flatpak 1", "Flatpak 2"]);
@@ -104,6 +112,12 @@ try {
   assert.equal(stopped.isError, true);
   assert.deepEqual(stopped.content, [{ type: "text", text: "Live editing stopped or expired. Request a new grant." }]);
   if (windows) {
+    const afterStop = await call("apply_live_drawing", {
+      captureId: afterUndo.structuredContent.captureId, description: "Revoked",
+      items: [{ type: "text", at: [100, 276], text: "Must not appear" }],
+    });
+    assert.equal(afterStop.isError, true);
+    assert.match(afterStop.content[0].text, /stopped or expired/);
     const manualStop = await call("stop_live_editing");
     assert.equal(manualStop.structuredContent?.status, "stopped", manualStop.content[0].text);
     menu("Plugin", "Xournal++ MCP: Share current page", "OK");

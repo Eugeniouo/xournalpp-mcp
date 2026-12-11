@@ -45,7 +45,7 @@ async function main(): Promise<void> {
   const config = await configuration(args);
   await registerBridge(config.bridge);
   const library = new Library(config.roots);
-  const live = new LiveEditing(config.bridge, config.roots);
+  const live = new LiveEditing(config.bridge, config.roots, "stdio");
   const editor = new Editor(config.xournal, library);
   const bridge = new Bridge(config.bridge);
   await bridge.prune();

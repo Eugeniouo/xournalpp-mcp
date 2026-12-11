@@ -127,19 +127,20 @@ test("an expired apply cannot replay after a late editor reply", { skip: process
   assert.equal(await readFile(join(dir, id + ".outcome"), "utf8"), "applied\n");
 });
 
-test("Windows grants require a canonical bridge and expire after fifteen minutes", { skip: process.platform !== "win32" }, async t => {
+test("Windows grants require a canonical bridge and expire after fifteen minutes", { skip: process.platform !== "win32" || process.arch !== "x64" }, async t => {
   const root = await fixture(t);
   const bridge = join(root, "bridge");
   const file = join(root, "測試.xopp");
   await mkdir(bridge);
   await notebook(file, [{ text: "Synthetic" }]);
+  await assert.rejects(new LiveEditing(bridge, [root]).request(file), /Windows x64 stdio/);
   const alias = join(root, "alias");
   await symlink(root, alias, "junction");
-  await assert.rejects(new LiveEditing(bridge, [root]).request(join(alias, "測試.xopp")));
+  await assert.rejects(new LiveEditing(bridge, [root], "stdio").request(join(alias, "測試.xopp")));
   const unicodeBridge = join(root, "交換");
   await mkdir(unicodeBridge);
-  await assert.rejects(new LiveEditing(unicodeBridge, [root]).request(file), /ASCII path/);
-  const live = new LiveEditing(bridge, [root]);
+  await assert.rejects(new LiveEditing(unicodeBridge, [root], "stdio").request(file), /ASCII path/);
+  const live = new LiveEditing(bridge, [root], "stdio");
   const start = Date.now();
   t.mock.method(Date, "now", () => start);
   const grant = await live.request(file);

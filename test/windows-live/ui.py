@@ -8,6 +8,7 @@ import time
 from PIL import ImageGrab
 import pytesseract
 import win32clipboard
+import win32con
 import win32gui
 from pywinauto import Desktop, mouse
 from pywinauto.keyboard import send_keys
@@ -72,7 +73,7 @@ def main(pid, *labels):
         win32clipboard.OpenClipboard()
         try:
             win32clipboard.EmptyClipboard()
-            win32clipboard.SetClipboardText(str(Path(os.environ['LIVE_TEST_NOTES'])/'C.xopp'))
+            win32clipboard.SetClipboardText(str(Path(os.environ['LIVE_TEST_NOTES'])/'C.xopp'), win32con.CF_UNICODETEXT)
         finally:
             win32clipboard.CloseClipboard()
         send_keys('^a^v{ENTER}')
