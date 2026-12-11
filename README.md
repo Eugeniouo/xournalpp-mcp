@@ -4,7 +4,7 @@
 [![Windows pilot](https://img.shields.io/github/v/release/Eugeniouo/xournalpp-mcp?include_prereleases&label=pilot)](https://github.com/Eugeniouo/xournalpp-mcp/releases)
 [![MIT](https://img.shields.io/badge/license-MIT-163c68)](LICENSE)
 
-An open-source Model Context Protocol (MCP) server for [Xournal++](https://github.com/xournalpp/xournalpp), the handwritten note-taking and PDF annotation app. Create editable `.xopp` notebooks, read handwritten pages, and add native pen strokes, text, diagrams, or full pages from an AI chat. Designed for local MCP clients such as Codex and Claude Desktop (Windows x64 pilot).
+An open-source Model Context Protocol (MCP) server for [Xournal++](https://github.com/xournalpp/xournalpp), the handwritten note-taking and PDF annotation app. Create editable `.xopp` notebooks, read handwritten pages, and add native pen strokes, text, diagrams, or full pages from an AI chat. Designed for local MCP clients such as Codex and Claude Desktop. Use the Windows x64 package or the [Linux source setup](#linux-source-setup).
 
 Unlike a generated screenshot, native notes remain editable in Xournal++: select individual strokes, change layers, and undo applied drawings. Use it for lecture notes, annotated diagrams, mathematics, and creative sketchbooks.
 
@@ -94,6 +94,29 @@ npm.cmd run build
 
 In Xournal++ enable the plugin if needed and restart the editor. Use the client setup above with `dist\cli.js` and your notebook folder from the checkout. For Claude Desktop, use the manual JSON setup with those paths. Restart the client after updating its settings.
 
+## Linux source setup
+
+Use Node.js 22.13 or newer, npm, Git and Xournal++ with its native renderer. The commands below use Codex CLI and a fresh server registration. If you already have an `xournalpp` registration, inspect it with `codex mcp get xournalpp` and keep your existing notebook roots and bridge settings.
+
+```sh
+git clone https://github.com/Eugeniouo/xournalpp-mcp.git
+cd xournalpp-mcp
+npm ci
+npm run build
+renderer=$(command -v xournalpp)  # or set renderer to an absolute AppImage executable path
+codex mcp add xournalpp --env "XDG_STATE_HOME=${XDG_STATE_HOME:-$HOME/.local/state}" -- \
+  "$(command -v node)" "$PWD/dist/cli.js" --root "$PWD/examples" --xournal "$renderer"
+node scripts/check-codex-tools.mjs
+```
+
+The check lists three write tools. In a fresh client session, ask “Find `circuits.xopp` and show me page 1.” The public example has a sentence about Kirchhoff’s current law and a blue stroke. Keep the checkout at the registered path.
+
+For live editing, run `scripts/install-plugin.sh --dry-run` to see the destination, then `scripts/install-plugin.sh` as your normal user. The helper copies the two plugin files to `${XDG_CONFIG_HOME:-$HOME/.config}/xournalpp/plugins/XournalppMcp/`. An identical installation can be reused. For a conflict, review and move the existing plugin directory aside before retrying. Enable **XournalppMcp** in **Plugin → Plugin Manager** and restart Xournal++. [Xournal++ plugin guide](https://xournalpp.github.io/guide/plugins/plugins/#installation-folder) · [File locations](https://xournalpp.github.io/guide/file-locations/)
+
+Start the MCP server before sharing. It initializes `${XDG_STATE_HOME:-$HOME/.local/state}/xournalpp-mcp`. If you use `XOURNALPP_MCP_BRIDGE`, set the same absolute directory in the editor environment and the MCP registration.
+
+Open a saved scratch copy of `circuits.xopp`. Choose **Plugin → Xournal++ MCP: Share current page**, request a preview of a text label, then choose **Apply drawing** and confirm the page and layer. Use **Edit → Undo** to remove the label. Each share accepts one draft. Share again before requesting another. For an untitled page, save the notebook, share again and prepare a fresh draft before applying.
+
 ## Work from chat
 
 | Task | How it works |
@@ -117,7 +140,9 @@ The pilot reads standard gzip `.xopp` files. The assistant receives the pages it
 | Codex | Tool discovery verified through the local app server. |
 | Gemini CLI 0.73.0 | Linux CLI connection verified with project trust and Unicode paths. An independent STDIO client discovered eight tools, read the public circuits example and created an editable notebook. Authenticated Gemini tool calls, approval dialogs and Windows live-editor acceptance remain open. |
 | Claude Desktop | The Windows MCPB manifest and the server extracted from the bundle are tested. Interactive verification remains open. |
-| macOS and Linux | Server tests run in CI. The installable pilot targets Windows x64. |
+| Debian trixie, X11 | Xournal++ 1.3.8 (official x86_64 AppImage), Node 24.22.3. Both native rendering tests passed. Codex discovered the write tools. The GUI applied a text label to a shared public notebook. Its saved XML contained a native text element, and Undo removed it. |
+| Community Linux report | On Debian trixie, Openbox/X11, Xournal++ 1.3.5+dev (GTK4) and Node 20.19, stemsee reported 13/13 tests, reading handwriting with Claude and applying editable text. [Original report](https://github.com/xournalpp/xournalpp/discussions/7976#discussioncomment-20315163) |
+| Other environments | Server tests run in macOS and Ubuntu CI. Live editing on Wayland and in sandboxed Flatpak/Snap packages remains unverified. |
 
 See [verification notes](docs/verification.md) for the editor test and known redraw behavior.
 
