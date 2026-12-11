@@ -26,9 +26,10 @@ Set-Location gemini-project
 $env:GEMINI_CLI_HOME = "$work/gemini-home"
 $env:GEMINI_CLI_TRUSTED_FOLDERS_PATH = "$work/trusted-folders.json"
 @{ $PWD.Path = 'TRUST_FOLDER' } | ConvertTo-Json | Set-Content $env:GEMINI_CLI_TRUSTED_FOLDERS_PATH
-$output = npm.cmd exec --yes --package=@google/gemini-cli@0.73.0 -- gemini mcp list | Out-String
+$env:NO_COLOR = '1'
+$output = npm.cmd exec --yes --package=@google/gemini-cli@0.73.0 -- gemini mcp list 2>&1 | Out-String
 Write-Output $output
-if ($output -notmatch '(?im)xournalpp:.* - Connected') { throw 'Gemini did not connect' }
+if (($output -replace '\x1b\[[0-9;]*m','') -notmatch '(?im)xournalpp:.*\bConnected\b') { throw 'Gemini did not connect' }
 
 $plugin = (New-Item -ItemType Directory -Force "$vault/.obsidian/plugins/xournalpp").FullName
 $source = 'https://github.com/jonjampen/obsidian-xournalpp/releases/download/1.2.1'
