@@ -10,12 +10,12 @@ Physical lines include comments and blank lines. Counts use tracked files. The f
 | --- | ---: | ---: |
 | TypeScript runtime, 12 modules | 1,409 | 1,408 |
 | Lua editor plugin | 596 | 596 |
-| Executable tests and fixture helpers, including Lua and Python | 795 | 876 |
+| Executable tests and fixture helpers, including Lua and Python | 795 | 880 |
 | Packaging, installation, verification and example scripts | 465 | 470 |
 | GitHub workflows | 269 | 269 |
 | Example source under examples/source | 347 | 347 |
 | Node tests with the native renderer available | 18 passed, 0 skipped | 19 passed, 0 skipped |
-| Runtime lines / branches / functions executed | 91.85 / 78.78 / 87.42% | 93.84 / 80.04 / 88.74% |
+| Runtime lines / branches / functions executed | 91.85 / 78.78 / 87.42% | 93.84 / 79.88 / 88.74% |
 | live.js lines / branches | 71.70 / 80.65% | 98.99 / 91.89% |
 | handoff.js lines / branches | 96.34 / 46.15% | 98.78 / 58.33% |
 
@@ -34,7 +34,7 @@ XOURNALPP_MCP_BRIDGE="$(mktemp -d)" lua5.4 test/plugin-continuation.lua
 
 | Priority | Before | Change and evidence |
 | --- | --- | --- |
-| High | The Linux live test exercised offers, containment, consent, lock contention and Stop. It finished before acknowledging a single editor command. | A filesystem peer now checks the operation, deadline and request ID, returns a specific capture and PNG, inspects the native label before reporting an applied outcome, and revokes consent while servicing a read. The client must reject that read even with an OK reply. |
+| High | The Linux live test exercised offers, containment, consent, lock contention and Stop. It finished before acknowledging a single editor command. | A filesystem peer now checks the operation, deadline and uniqueness of each request ID, returns a specific capture and PNG, inspects the native label before reporting an applied outcome, and revokes consent while servicing a read. The client must reject that read even with an OK reply. |
 | High | Handoff assertions accepted any draft containing the words “stroke” and “text”, and any preview different from the source PNG. | The real handoff CLI must produce the entire v1 draft with the correct capture, width, order, asymmetric coordinates and UTF-8 label. The test samples a painted pixel inside the line and a white pixel beyond it. It also preserves a conflicting protocol marker and preview file through retries. |
 | Medium | The bridge owned both v1 geometry serialization and filesystem publication. Missing-file and conflict checks were repeated in four modules, some with unchecked casts. | Drawing serialization now sits beside its geometry and preview. Bridge still owns freshness, pending status, size limits and atomic publication. Bounded optional reads share one missing-file rule. Capture text retains fatal UTF-8 decoding and the live mailbox retains its existing string decoding. |
 | Medium | The path resolver returned the input reference alongside the resolved file. The decoder copied it into every notebook. No consumer read that copy. | Traced every resolver and decoder use, including tests. Search constructs its own reference and read/open tools return the validated request reference. The resolver now returns the checked path directly. Scoped live requests use the same root and realpath checks. Module-only config and native types and the PNG byte limit have private visibility. |
@@ -57,6 +57,6 @@ The same editor shared page 1 for manual handoff. A synthetic JSON response spec
 
 ## Remaining priorities
 
-1. **Interrupted live requests.** Add a deterministic test for a command deadline with a late editor acknowledgement before changing timeout or retry behavior. A lost reply may follow a successful native mutation. Automatic replay would risk duplicating it.
-2. **Installer and editor coverage.** Windows package extraction and macOS Node CI exercise different paths from editor UI acceptance. Windows/macOS GUI, Wayland and authenticated clients were outside this run. Track live runtime deployment and platform work in [#28](https://github.com/Eugeniouo/xournalpp-mcp/issues/28).
+1. **Interrupted live requests.** Add a deterministic test for a command deadline with a late editor acknowledgement before changing timeout or retry behavior. A lost reply may follow a successful native mutation. Automatic replay would risk duplicating it. Also test a simultaneous hard exit of editor and server. Graceful shutdown cleans up the grant, but startup pruning skips directories and can leave an abandoned live capture on disk.
+2. **Installer and editor coverage.** The Windows plugin helper uses Copy-Item -Force for its two plugin files. Linux refuses a differing installed copy. Windows packaging checks copied hashes in a clean destination. Add a test with a modified installed plugin before choosing a Windows upgrade or conflict policy. Windows package extraction and macOS Node CI exercise different paths from editor UI acceptance. Windows/macOS GUI, Wayland and authenticated clients were outside this run. Track live runtime deployment and platform work in [#28](https://github.com/Eugeniouo/xournalpp-mcp/issues/28).
 3. **Bridge initialization.** Handoff init refuses conflicting markers, whereas server startup rewrites its protocol markers. Consolidating those paths would change recovery and conflict semantics. Decide on a migration policy and cover older directories before combining them.

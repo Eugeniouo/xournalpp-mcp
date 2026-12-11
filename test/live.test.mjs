@@ -46,6 +46,7 @@ test("live commands exchange the captured image and native draft, and recheck co
   await writeFile(state, "active");
 
   // Model the editor's on-disk mailbox. The real editor and its Undo stack are checked separately.
+  const requests = new Set();
   async function replyTo(operation, prepare) {
     const command = join(directory, "command");
     for (let attempt = 0; attempt < 200; attempt++) {
@@ -54,6 +55,9 @@ test("live commands exchange the captured image and native draft, and recheck co
       });
       if (!value) { await delay(20); continue; }
       const [request, expires, actual] = value.split("\t");
+      assert.match(request, /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/);
+      assert.ok(!requests.has(request), "each command needs a fresh request ID");
+      requests.add(request);
       assert.equal(actual, operation);
       assert.ok(Number(expires) * 1000 > Date.now());
       await unlink(command);
