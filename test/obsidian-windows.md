@@ -12,3 +12,9 @@ Record the Windows x64 build, Xournal++ version (target 1.3.8), Node version (22
 ## Linux component check
 
 Run `python3 test/check-obsidian-export.py /path/to/xournalpp` with Poppler's pdftotext and pdftoppm on PATH. The script creates three synthetic saved revisions in a temporary vault, executes the native PDF export and replaces the generated sibling PDF each time. It checks page text/order, the rendered first page and preservation of the current XOPP and Markdown bytes. The revision changes simulate editor saves. The Windows procedure above exercises the editor, confirmation dialog, Obsidian file events and displayed embed.
+
+## Reproduce the Windows client check
+
+Run **Actions → Windows client acceptance → Run workflow** on a branch containing the workflow, or open a PR that changes the harness. The job uses a disposable GitHub-hosted Windows x64 machine. It downloads the public 0.3.0 ZIP, adds the Gemini setup helper as described in the README, installs the shipped Lua files and limits the server to a new synthetic vault. It checks connectivity with Gemini CLI 0.73.0, then uses the official MCP SDK to create a notebook and read back the text and the native PNG.
+
+The vault contains one Markdown embed. Obsidian 1.15.1 opens it with Xournalpp 1.2.1 and automatic export enabled. A successful job attaches the rendered embed after checking its text, page count and red ink. Use the six manual checkpoints above for authenticated chat, live sharing, cancellation, insertion, Undo and refresh of an already open embed.

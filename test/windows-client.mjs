@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 
-const [work, screenshot] = process.argv.slice(2);
+const [work, screenshot, obsidian] = process.argv.slice(2);
 const { chromium } = createRequire(join(work, 'driver', 'package.json'))('playwright-core');
 const vault = join(work, 'Vault école');
 const settings = JSON.parse(await readFile(join(work, 'package/gemini-project/.gemini/settings.json'), 'utf8'));
@@ -38,7 +38,7 @@ try {
   assert.ok(read.content.some(item => item.type === 'image' && item.mimeType === 'image/png'));
   console.log('SDK created a native notebook and read its text and Xournal++ PNG.');
   const profile = join(work, 'appdata', 'obsidian');
-  processHandle = spawn(join(work, 'obsidian/Obsidian.exe'), [
+  processHandle = spawn(obsidian, [
     '--user-data-dir=' + profile, '--remote-debugging-port=0', '--remote-debugging-address=127.0.0.1',
   ], {env: {...process.env, APPDATA: join(work, 'appdata')}, stdio: 'inherit'});
   let port;
@@ -52,12 +52,27 @@ try {
   assert.ok(port, 'Obsidian did not start its local renderer');
   browser = await chromium.connectOverCDP('http://127.0.0.1:' + port);
   const context = browser.contexts()[0];
-  window = context.pages()[0] ?? await context.waitForEvent('page', {timeout: 45000});
+  // The vault window may appear after an initial launcher or trust prompt.
+  const deadline = Date.now() + 60000;
+  while (!window && Date.now() < deadline) {
+    for (const page of context.pages()) {
+      const currentVault = await page.evaluate(() => globalThis.app?.vault?.adapter?.getBasePath()).catch(() => null);
+      if (currentVault !== vault) continue;
+      const trustVault = page.getByRole('button', {name: 'Trust author and enable plugins', exact: true});
+      if (await trustVault.isVisible()) await trustVault.click();
+      if (await page.evaluate(() => !!app.plugins.plugins.xournalpp && app.workspace.layoutReady)) {
+        window = page;
+        break;
+      }
+    }
+    if (!window) await sleep(500);
+  }
+  if (!window) {
+    for (const page of context.pages()) console.error('Startup:', await page.title(), (await page.locator('body').innerText()).slice(0, 500));
+    throw new Error('The synthetic vault did not load its Xournalpp plugin');
+  }
   window.setDefaultTimeout(45000);
-  await window.waitForFunction(() => document.body?.innerText.trim().length);
-  const trustVault = window.getByRole('button', {name: /trust.*author/i}).first();
-  if (await trustVault.isVisible()) await trustVault.click();
-  await window.waitForFunction(() => globalThis.app?.plugins?.plugins?.xournalpp && app.workspace.layoutReady);
+  if (await window.locator('.modal-container').first().isVisible()) await window.keyboard.press('Escape');
   await window.waitForFunction(() => app.vault.getAbstractFileByPath('Lecture A.pdf'));
   await window.evaluate(async () => {
     await app.workspace.getLeaf().openFile(app.vault.getAbstractFileByPath('Index.md'), {state: {mode: 'preview'}});

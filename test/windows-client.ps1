@@ -42,7 +42,10 @@ Download "$source/styles.css" "$plugin/styles.css" '82299147c660da136adf4bfb28b3
 $profile = (New-Item -ItemType Directory -Force "$work/appdata/obsidian").FullName
 @{vaults=@{ '0123456789abcdef'=@{path=$vault; ts=1; open=$true} }} | ConvertTo-Json -Depth 4 | Set-Content "$profile/obsidian.json"
 Download 'https://github.com/obsidianmd/obsidian-releases/releases/download/v1.15.1/Obsidian-1.15.1.exe' "$work/installer.exe" '218c7d30acc065355ce94719dd996d5e2a2347cde3811ea5dc29380583f02b58'
-$install = Start-Process "$work/installer.exe" -ArgumentList "/S /currentuser /D=$work/obsidian" -PassThru -Wait
+$install = Start-Process "$work/installer.exe" -ArgumentList '/S /currentuser' -PassThru -Wait
 if ($install.ExitCode) { throw "Obsidian setup failed: $($install.ExitCode)" }
+$candidates = @("$env:LOCALAPPDATA/Programs/Obsidian/Obsidian.exe", "$env:ProgramFiles/Obsidian/Obsidian.exe", "$env:LOCALAPPDATA/Obsidian/Obsidian.exe")
+$obsidian = $candidates | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+if (!$obsidian) { throw "Obsidian setup exited successfully but the executable was absent from $candidates" }
 npm.cmd install --prefix "$work/driver" playwright-core@1.57.0 --no-audit --no-fund
-node "$repo/test/windows-client.mjs" $work "$repo/artifacts/obsidian-embed.png"
+node "$repo/test/windows-client.mjs" $work "$repo/artifacts/obsidian-embed.png" $obsidian
