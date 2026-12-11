@@ -5,6 +5,7 @@ import re
 import sys
 import time
 
+from PIL import ImageGrab
 import pytesseract
 import win32clipboard
 import win32gui
@@ -22,7 +23,12 @@ def window_for(pid):
 
 def click(window, phrase):
     for _ in range(4):
-        image = window.capture_as_image()
+        image = ImageGrab.grab()
+        foreground = desktop.window(handle=win32gui.GetForegroundWindow())
+        if foreground.process_id() != window.process_id():
+            window.set_focus()
+            time.sleep(.4)
+            continue
         data = pytesseract.image_to_data(image.resize((image.width*2, image.height*2)),
                                         config='--psm 11', output_type=pytesseract.Output.DICT)
         tokens = [(re.sub('[^a-z0-9]', '', s.lower()), i) for i, s in enumerate(data['text']) if s.strip()]
@@ -30,14 +36,16 @@ def click(window, phrase):
         for j in range(len(tokens)-len(words), -1, -1):
             if [word for word, _ in tokens[j:j+len(words)]] == words:
                 i = tokens[j][1]
-                rect = window.rectangle()
-                mouse.click(coords=(rect.left + (2*data['left'][i]+data['width'][i])//4,
-                                    rect.top + (2*data['top'][i]+data['height'][i])//4))
+                point = ((2*data['left'][i]+data['width'][i])//4, (2*data['top'][i]+data['height'][i])//4)
+                hit = desktop.window(handle=win32gui.WindowFromPoint(point))
+                if hit.process_id() != window.process_id():
+                    continue
+                mouse.click(coords=point)
                 time.sleep(.45)
                 return
         time.sleep(.4)
     image.save('live-checkpoint.png')
-    raise RuntimeError(f'{phrase} absent in {window.window_text()}: {tokens}')
+    raise RuntimeError(f'{phrase} absent in {window.window_text()}, foreground {foreground.window_text()}')
 
 
 def main(pid, *labels):
@@ -49,7 +57,7 @@ def main(pid, *labels):
         return
     window = window_for(pid)
     window.set_focus()
-    window.maximize()
+    time.sleep(.5)
     if labels == ('File', 'Save'):
         send_keys('^s')
     elif labels == ('Edit', 'Undo: Insert elements'):

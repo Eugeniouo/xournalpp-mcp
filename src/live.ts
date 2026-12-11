@@ -32,7 +32,7 @@ export class LiveEditing {
     if ((process.platform !== "linux" && process.platform !== "win32") || this.roots.length !== 1) throw new Error("Live editing requires Linux or Windows and exactly one configured notebook root.");
     const root = this.roots[0]!;
     if (process.platform === "win32" && (!/^[a-z]:\\/i.test(file) || !/^[a-z]:\\/i.test(this.directory) ||
-        /[^\x20-\x7e]/u.test(this.directory))) {
+        /[^\x20-\x7e]/u.test(this.directory) || await canonical(this.directory) !== this.directory)) {
       throw new Error("Windows live editing requires a drive-letter notebook path and a private drive-letter bridge with an ASCII path. Manual sharing remains available.");
     }
     if (await canonical(file) !== file || await canonical(root) !== root || !inside(root, file) || /[\x00-\x1f\x7f]/u.test(root + file) || !(await stat(file)).isFile()) throw new Error("Select a saved notebook in the configured root.");

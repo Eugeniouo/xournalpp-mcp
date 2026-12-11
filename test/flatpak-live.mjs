@@ -34,6 +34,7 @@ assert.notEqual(owner, other, "A and B must belong to different running editor a
 const menu = (...items) => ui(owner, ...items);
 const file = join(root, "A.xopp");
 const otherFile = join(root, "B.xopp");
+const originalA = await readFile(file);
 const originalB = await readFile(otherFile);
 async function saved(labels) {
   menu("File", "Save");
@@ -77,6 +78,7 @@ try {
     });
     assert.equal(applied.structuredContent?.status, "applied", applied.content[0].text);
   }
+  assert.deepEqual(await readFile(file), originalA, "Live edits must remain unsaved until the editor saves");
   await saved(["Flatpak 1", "Flatpak 2"]);
   menu("Edit", "Undo: Insert elements");
   const afterUndo = await call("read_live_page");
