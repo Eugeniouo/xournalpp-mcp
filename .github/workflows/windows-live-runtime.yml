@@ -66,6 +66,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
+          Remove-Item -LiteralPath "$env:LOCALAPPDATA/xournalpp/plugins/RuntimeProbe" -Recurse
           npm.cmd ci
           ./scripts/package.ps1
           $package = "$env:RUNNER_TEMP/live-package"

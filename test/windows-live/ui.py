@@ -23,7 +23,7 @@ def window_for(pid):
 
 def click(window, phrase):
     for _ in range(4):
-        image = ImageGrab.grab()
+        image = ImageGrab.grab(include_layered_windows=True)
         foreground = desktop.window(handle=win32gui.GetForegroundWindow())
         if foreground.process_id() != window.process_id():
             window.set_focus()

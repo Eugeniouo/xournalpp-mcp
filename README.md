@@ -172,6 +172,10 @@ Start the MCP server before sharing. It initializes `${XDG_STATE_HOME:-$HOME/.lo
 
 Open a saved scratch copy of `circuits.xopp`. Choose **Plugin → Xournal++ MCP: Share current page**, request a preview of a text label, then choose **Apply drawing** and confirm the page and layer. Use **Edit → Undo** to remove the label. Each capture accepts one draft. Choose **Share updated page** in the success dialog to continue drawing on the same page. Ask the assistant to read the updated shared page before preparing the next edit. **Done** finishes without sharing again. After Undo, share again for a preview of the reverted page. For an untitled page, save the notebook, share again and prepare a fresh draft before applying.
 
+### Live editing on Windows from this source revision
+
+Build the Windows ZIP from this revision and install its plugin with `.\install-plugin.ps1`. Use the official Xournal++ 1.3.8 AMD64 portable editor, register one notebook root and open the saved notebook by its full drive-letter path. Request live editing in the client, then approve the displayed file and expiry in **Plugin → Xournal++ MCP: Start live editing**. The session supports **Undo** and **Stop live editing**. The v0.5.0 release predates Windows live editing. [Bridge path requirements and test scope](docs/editor-session.md#windows-setup-in-this-source-revision)
+
 ### Live editing on Linux
 
 The v0.5.0 Linux archive can use the official Xournal++ Flatpak, which includes LuaGObject for its own Lua runtime. With Flathub configured, run the following from the extracted Linux archive, using one existing notebook directory:
@@ -190,6 +194,8 @@ Until the displayed expiry (15 minutes from the client request), the client can 
 Without LuaGObject, **Apply drawing and share updated page** combines acceptance and the next capture in one editor action. **Stop sharing** revokes that manual capture.
 
 ## Use a browser chat manually
+
+For direct connections, see the [browser account requirements and source-only Linux/X11 experiment](docs/browser-connectors.md). The v0.5.0 installers provide the manual browser workflow below.
 
 The v0.5.0 Windows ZIP and Linux archive include a local handoff helper for chats that accept images. Install and enable the XournalppMcp plugin (Linux: `./install.sh --plugin`; Windows: `.\install-plugin.ps1`), then restart Xournal++. From the folder containing `dist` (the installed version directory on Linux, the extracted ZIP on Windows), run:
 
