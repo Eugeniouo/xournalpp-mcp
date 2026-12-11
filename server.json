@@ -2,17 +2,17 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.Eugeniouo/xournalpp-mcp",
   "title": "Xournal++ MCP",
-  "description": "Create, read and insert editable Xournal++ notebooks and full pages. Windows pilot.",
+  "description": "Create, read and annotate editable Xournal++ notebooks with scoped live editing.",
   "repository": {
     "url": "https://github.com/Eugeniouo/xournalpp-mcp",
     "source": "github"
   },
-  "version": "0.5.0",
+  "version": "0.6.0",
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/Eugeniouo/xournalpp-mcp/releases/download/v0.5.0/xournalpp-mcp-0.5.0-win-x64.mcpb",
-      "fileSha256": "431f3f4c165759204b9e42fe455da0359d46e939cf63992ed47c4e6c85e8d8ed",
+      "identifier": "https://github.com/Eugeniouo/xournalpp-mcp/releases/download/v0.6.0/xournalpp-mcp-0.6.0-win-x64.mcpb",
+      "fileSha256": "f2a1f62864bcdca452db91738a9b67789edd5b9f210e72a668e43530666d3a84",
       "transport": {
         "type": "stdio"
       }
