@@ -1,26 +1,27 @@
-name: Windows release
+name: Release installers
 
 on:
+  pull_request:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['package.json', '.github/workflows/release.yml']
+    inputs:
+      publish:
+        description: Publish a new version from main after verifying the assets
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: windows-release
+  group: release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  package:
-    if: github.ref == 'refs/heads/main'
+  linux:
+    uses: ./.github/workflows/linux-archive.yml
+
+  windows:
     runs-on: windows-latest
-    permissions:
-      contents: write
-    env:
-      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -58,14 +59,64 @@ jobs:
             artifacts/*.mcpb
             artifacts/xournalpp-mcp-*.zip
             artifacts/SHA256SUMS.txt
+
+  assemble:
+    needs: [linux, windows]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-installers
+          path: assets
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-x64-installer
+          path: assets
+      - name: Verify the versioned release assets
+        working-directory: assets
+        run: |
+          version=$(jq -er .version ../package.json)
+          prefix="xournalpp-mcp-$version"
+          sha256sum -c "$prefix-linux-x64.tar.gz.sha256"
+          sha256sum -c SHA256SUMS.txt
+          for file in "$prefix-win-x64.zip" "$prefix-win-x64.mcpb" "$prefix-linux-x64.tar.gz"; do
+            test -s "$file"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-release-assets
+          path: assets/
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+    needs: assemble
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-release-assets
+          path: artifacts
       - name: Publish verified installers
         run: |
           $v = (Get-Content package.json -Raw | ConvertFrom-Json).version
           $tag = "v$v"
           $prefix = "artifacts/xournalpp-mcp-$v-win-x64"
+          $existing = git ls-remote --tags origin "refs/tags/$tag"
+          if ($LASTEXITCODE -ne 0) { throw "Could not verify tag $tag" }
+          if ($existing) { throw "Tag $tag already exists; choose a new version" }
           gh release view $tag 2>$null
           if ($LASTEXITCODE -eq 0) { throw "Release $tag already exists; refusing to overwrite" }
-          gh release create $tag "$prefix.zip" "$prefix.mcpb" artifacts/SHA256SUMS.txt --target "${{ github.sha }}" --title "Xournal++ MCP $v – Editable page insertion" --notes-file "release/notes-$v.md" --prerelease
+          gh release create $tag "$prefix.zip" "$prefix.mcpb" artifacts/SHA256SUMS.txt "artifacts/xournalpp-mcp-$v-linux-x64.tar.gz" "artifacts/xournalpp-mcp-$v-linux-x64.tar.gz.sha256" --target "${{ github.sha }}" --title "Xournal++ MCP $v" --notes-file "release/notes-$v.md" --prerelease
           if ($LASTEXITCODE) { throw 'Release publication failed' }
           $hash = (Get-FileHash "$prefix.mcpb" -Algorithm SHA256).Hash.ToLowerInvariant()
           node scripts/update-registry.mjs $v $hash
@@ -78,7 +129,7 @@ jobs:
           if ($LASTEXITCODE) { throw 'Registry metadata push failed' }
 
   registry:
-    needs: package
+    needs: publish
     permissions:
       contents: read
       id-token: write

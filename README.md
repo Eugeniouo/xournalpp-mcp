@@ -98,13 +98,13 @@ In Xournal++ enable the plugin if needed and restart the editor. Use the client 
 
 For x86-64 Linux with glibc, install x64 Node.js **22.13 or newer** and Xournal++ (tested with 1.3.8). The archive includes the compiled server, runtime packages, public examples and optional Lua plugin. Installation runs offline with Bash and standard GNU utilities. Debian trixie and Ubuntu are the tested configurations. Other distributions, musl and ARM builds remain unverified.
 
-1. In the [Linux archive workflow](https://github.com/Eugeniouo/xournalpp-mcp/actions/workflows/linux-archive.yml), open the successful run for the revision you want and download **linux-x64-installer** under **Artifacts** (GitHub sign-in required). Unzip the download into an empty folder. It contains the versioned archive and its SHA-256 checksum.
-2. From that folder, run:
+1. Open [GitHub Releases](https://github.com/Eugeniouo/xournalpp-mcp/releases). Under **Assets**, download `xournalpp-mcp-<version>-linux-x64.tar.gz` and its matching `.tar.gz.sha256` into an empty folder. Public release downloads work without signing in. The v0.3.0 release contains Windows installers only. Until a later release lists the Linux archive, use the [Linux source setup](#linux-source-setup). For pre-release testing, signed-in reviewers can download the temporary artifacts from [CI runs](https://github.com/Eugeniouo/xournalpp-mcp/actions/workflows/release.yml).
+2. From the folder containing the two downloaded files, run:
 
    ```bash
-   sha256sum -c xournalpp-mcp-0.3.0-linux-x64.tar.gz.sha256
-   tar -xzf xournalpp-mcp-0.3.0-linux-x64.tar.gz
-   cd xournalpp-mcp-0.3.0-linux-x64
+   sha256sum -c xournalpp-mcp-*-linux-x64.tar.gz.sha256
+   tar -xzf xournalpp-mcp-*-linux-x64.tar.gz
+   cd xournalpp-mcp-*-linux-x64/
    ./install.sh
    ```
 
