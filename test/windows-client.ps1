@@ -64,5 +64,5 @@ npm.cmd install --prefix "$work/driver" playwright-core@1.57.0 --no-audit --no-f
 $ocr = "$env:ProgramFiles/Tesseract-OCR/tesseract.exe"
 if (!(Test-Path $ocr)) { choco install tesseract --yes --no-progress }
 $env:PATH = (Split-Path $ocr) + ';' + $env:PATH
-python -m pip install --disable-pip-version-check pywinauto==0.6.9 Pillow==11.3.0 pytesseract==0.3.13
+python -m pip install --disable-pip-version-check pywinauto==0.6.9 Pillow==11.3.0 pytesseract==0.3.13 pymupdf==1.26.7
 node "$repo/test/windows-client.mjs" $work "$repo/artifacts/obsidian-embed.png" $obsidian

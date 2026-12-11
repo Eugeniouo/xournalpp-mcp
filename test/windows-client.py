@@ -4,9 +4,12 @@ import os
 from pathlib import Path
 import re
 import sys
-from time import sleep
+from time import monotonic, sleep
+from itertools import groupby
+from hashlib import sha256
 from xml.etree import ElementTree
 
+import pymupdf
 import win32gui
 import pytesseract
 from pywinauto import Desktop, mouse
@@ -45,13 +48,74 @@ def click(window, phrase, artifacts, required=None):
     raise RuntimeError(f"Missing {phrase!r} in synthetic window: {[t[0] for t in tokens]}")
 
 
+def first_page(vault):
+    with gzip.open(vault / "Lecture A.xopp") as saved:
+        return ElementTree.parse(saved).find("page")
+
+
+def move_ink(window, vault):
+    image = window.capture_as_image().convert("RGB")
+    # Find the long dark-red stroke; exclude the red page border and toolbar.
+    pixel = image.load()
+    for y in range(image.height // 3, image.height - 60, 2):
+        xs = (x for x in range(140, image.width) if all(
+            abs(channel - target) < 30 for channel, target in zip(pixel[x, y], (208, 32, 32))))
+        for _, run in groupby(enumerate(xs), lambda pair: pair[1] - pair[0]):
+            points = [x for _, x in run]
+            if len(points) >= 100:
+                rect = window.rectangle()
+                send_keys("^+o")  # Xournal++ Select Object
+                mouse.click(coords=(rect.left + points[len(points) // 2], rect.top + y))
+                send_keys("{DOWN 3}{ESC}^s", pause=0.15)
+                for _ in range(20):
+                    page = first_page(vault)
+                    strokes = page.findall(".//stroke")
+                    if len(strokes) == 1:
+                        coords = list(map(float, strokes[0].text.split()))
+                        if coords[0::2] == [40, 240] and coords[1] == coords[3] and coords[1] > 120:
+                            return
+                    sleep(0.2)
+                raise AssertionError("The selected native stroke did not move on save")
+    raise AssertionError("Missing the synthetic stroke on the editor canvas")
+
+
+def check_pdf(action, vault):
+    expected = ["Slope A", "Tangent B"] if action == "inserted" else ["Slope A"]
+    deadline = monotonic() + 20
+    while monotonic() < deadline:
+        try:
+            with pymupdf.open(vault / "Lecture A.pdf") as pdf:
+                labels = [p.get_text().strip() for p in pdf]
+                ink = pdf[0].get_drawings()
+                if labels == expected and any(d["rect"].y0 > 120 and d["rect"].y0 < 200 for d in ink):
+                    digest = sha256(pdf[0].get_pixmap().samples).digest()
+                    break
+        except (OSError, RuntimeError):
+            pass
+        sleep(0.4)
+    else:
+        raise AssertionError(f"Standalone PDF did not contain the moved ink and {expected}")
+    native = ElementTree.tostring(first_page(vault))
+    baseline = vault.parent / "baseline-page"
+    if action == "baseline":
+        baseline.write_bytes(digest + native)
+    else:
+        assert digest + native == baseline.read_bytes(), "First page PDF pixels or native data changed"
+
+
 def run(action, vault, artifacts):
     if os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted":
         raise RuntimeError("Use only in the disposable hosted test")
+    if action in ("baseline", "inserted", "restored"):
+        check_pdf(action, vault)
+        return
     desktop = Desktop(backend="win32")
     window = desktop.window(title_re=r".*Lecture A.*Xournal\+\+.*")
     window.wait("visible", timeout=30)
     window.set_focus()
+    if action == "move":
+        move_ink(window, vault)
+        return
     if action == "undo":
         for _ in range(12):
             send_keys("^z")

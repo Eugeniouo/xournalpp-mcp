@@ -100,6 +100,9 @@ try {
     execFileSync('python', [fileURLToPath(new URL('./windows-client.py', import.meta.url)), action,
       vault, dirname(screenshot)], {stdio: 'inherit', timeout: 90000});
   }
+  edit('move');
+  edit('baseline');
+  await embed.screenshot({path: join(dirname(screenshot), 'obsidian-before-insertion.png')});
   edit('share');
   const {captureId} = (await call('read_shared_page', {})).structuredContent;
   const draft = await call('prepare_insert_page', {captureId, description: 'Tangent B', source: {
@@ -114,12 +117,14 @@ try {
   assert.equal((await call('get_drawing_status', {captureId})).structuredContent.status, 'pending');
   edit('insert');
   assert.equal((await call('get_drawing_status', {captureId})).structuredContent.status, 'applied');
+  edit('inserted');
   await embed.locator('.page[data-page-number="2"]').waitFor({state: 'attached'});
   const second = embed.locator('.page[data-page-number="2"]');
   await second.scrollIntoViewIfNeeded();
   await second.locator('.textLayer').getByText('Tangent B', {exact: true}).waitFor({state: 'attached'});
   await embed.screenshot({path: join(dirname(screenshot), 'obsidian-inserted.png')});
   edit('undo');
+  edit('restored');
   await second.waitFor({state: 'detached'});
   await embed.locator('.textLayer').getByText('Slope A', {exact: true}).waitFor({state: 'attached'});
   await embed.screenshot({path: join(dirname(screenshot), 'obsidian-undo.png')});
