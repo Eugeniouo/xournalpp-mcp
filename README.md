@@ -8,7 +8,7 @@ An open-source Model Context Protocol (MCP) server for [Xournal++](https://githu
 
 Unlike a generated screenshot, native notes remain editable in Xournal++: select individual strokes, change layers, and undo applied drawings. Use it for lecture notes, annotated diagrams, mathematics, and creative sketchbooks.
 
-[Install on Linux](#install-on-linux) · [Install on Windows](#install-on-windows) · [Connect Gemini CLI](#gemini-cli) · [Download v0.3.1](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.3.1) · [Reproduce the examples](examples/README.md) · [Browse on Glama](https://glama.ai/mcp/servers/Eugeniouo/xournalpp-mcp)
+[Install on Linux](#install-on-linux) · [Install on Windows](#install-on-windows) · [Use a browser chat manually](#use-a-browser-chat-manually) · [Connect Gemini CLI](#gemini-cli) · [Download v0.4.0](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.4.0) · [Reproduce the examples](examples/README.md) · [Browse on Glama](https://glama.ai/mcp/servers/Eugeniouo/xournalpp-mcp)
 
 ## Editable example
 
@@ -24,15 +24,15 @@ The page has 1,230 native pen strokes across five named layers. The lettering tr
 
 Install [Xournal++ 1.3.8 for Windows x64](https://xournalpp.github.io/installation/windows/) using the EXE installer. The server runs locally over STDIO, so use a desktop client on the same PC.
 
-The v0.3.1 Windows ZIP and MCPB include full-page insertion. Upgrade both the server and the Lua plugin, restart Xournal++, then share the destination page. No source build is required.
+The v0.4.0 Windows ZIP and MCPB include full-page insertion. Upgrade both the server and the Lua plugin, restart Xournal++, then share the destination page. No source build is required.
 
 ### Codex in the ChatGPT desktop app
 
-Install [Node.js 22.13 or newer](https://nodejs.org/en/download). Download `xournalpp-mcp-0.3.1-win-x64.zip` from the [release assets](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.3.1#assets) and extract it to a folder you can keep.
+Install [Node.js 22.13 or newer](https://nodejs.org/en/download). Download `xournalpp-mcp-0.4.0-win-x64.zip` from the [release assets](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.4.0#assets) and extract it to a folder you can keep.
 
 **Ask Codex to set it up.** Use this prompt in a local Windows Codex session with terminal access and permission to install files and update MCP settings.
 
-> Set up Xournal++ MCP on this Windows PC using this README. Use the v0.3.1 Windows ZIP and its examples folder. Check for Xournal++ and Node.js, register the server, and verify that Codex can list its tools. Tell me which app steps are left.
+> Set up Xournal++ MCP on this Windows PC using this README. Use the v0.4.0 Windows ZIP and its examples folder. Check for Xournal++ and Node.js, register the server, and verify that Codex can list its tools. Tell me which app steps are left.
 
 If you want to edit open pages, also ask Codex to copy the Lua plugin. Enable it in Xournal++ and restart the editor.
 
@@ -54,7 +54,7 @@ You can also configure the server in **Settings → MCP servers → Add server**
 
 **Check account access first.** The CLI authentication guide still describes personal Google sign-in. Google's consumer notice says that sign-in for free, Pro and Ultra users ended on June 18, 2026. Check availability for your account before relying on it. Gemini API key authentication is a separate option. Some models have a free API tier: check your project's model availability, quota and billing before sending a prompt. You can check the local MCP connection without a subscription or a model request. [CLI authentication](https://geminicli.com/docs/get-started/authentication/) · [Consumer account notice](https://developers.google.com/gemini-code-assist/docs/deprecations/code-assist-individuals) · [Gemini API pricing](https://ai.google.dev/gemini-api/docs/pricing)
 
-1. Install [Gemini CLI](https://geminicli.com/docs/get-started/installation/), Node.js 22.13+ and Xournal++ on the same Windows PC. Extract the [Windows x64 ZIP](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.3.1#assets) to a permanent folder. The ZIP includes `setup-gemini.mjs`.
+1. Install [Gemini CLI](https://geminicli.com/docs/get-started/installation/), Node.js 22.13+ and Xournal++ on the same Windows PC. Extract the [Windows x64 ZIP](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.4.0#assets) to a permanent folder. The ZIP includes `setup-gemini.mjs`.
 2. Open PowerShell in that folder. Replace the example path below with the absolute path to one existing folder containing the notebooks you want to share. Omit `--root` and its value to try only the bundled examples. If Xournal++ lives elsewhere, pass the quoted path to its `xournalpp-wrapper.exe` after the script name.
 
    ```powershell
@@ -70,7 +70,7 @@ The helper registers exactly one notebook root. An explicit folder replaces the 
 
 ### Claude Desktop
 
-Download `xournalpp-mcp-0.3.1-win-x64.mcpb` from the [release assets](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.3.1#assets). In **Settings → Desktop app**, select **Manage** next to **Extensions**, then choose **Advanced settings → Install Extension** and select the `.mcpb`. When prompted, choose your notebook folder and `xournalpp-wrapper.exe` from the Xournal++ `bin` folder. Desktop extensions can use Claude Desktop's built-in Node.js runtime. For a sample notebook or to install or update the live editing plugin, extract the matching v0.3.1 Windows ZIP as well. [Claude Desktop extension guide](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop)
+Download `xournalpp-mcp-0.4.0-win-x64.mcpb` from the [release assets](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.4.0#assets). In **Settings → Desktop app**, select **Manage** next to **Extensions**, then choose **Advanced settings → Install Extension** and select the `.mcpb`. When prompted, choose your notebook folder and `xournalpp-wrapper.exe` from the Xournal++ `bin` folder. Desktop extensions can use Claude Desktop's built-in Node.js runtime. For a sample notebook or to install or update the live editing plugin, extract the matching v0.4.0 Windows ZIP as well. [Claude Desktop extension guide](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop)
 
 For manual setup with `claude_desktop_config.json`, extract the Windows ZIP, use the full path to your Node.js 22.13+ executable as `command`, and use the same five `args` as in the Codex setup. Restart Claude Desktop after editing the file.
 
@@ -166,16 +166,16 @@ For live editing, run `scripts/install-plugin.sh --dry-run` to see the destinati
 
 Start the MCP server before sharing. It initializes `${XDG_STATE_HOME:-$HOME/.local/state}/xournalpp-mcp`. If you use `XOURNALPP_MCP_BRIDGE`, set the same absolute directory in the editor environment and the MCP registration.
 
-Open a saved scratch copy of `circuits.xopp`. Choose **Plugin → Xournal++ MCP: Share current page**, request a preview of a text label, then choose **Apply drawing** and confirm the page and layer. Use **Edit → Undo** to remove the label. Each capture accepts one draft. With the updated source plugin, choose **Share updated page** in the success dialog to continue drawing on the same page. Ask the assistant to read the updated shared page before preparing the next edit. **Done** finishes without sharing again. After Undo, share again for a preview of the reverted page. For an untitled page, save the notebook, share again and prepare a fresh draft before applying.
+Open a saved scratch copy of `circuits.xopp`. Choose **Plugin → Xournal++ MCP: Share current page**, request a preview of a text label, then choose **Apply drawing** and confirm the page and layer. Use **Edit → Undo** to remove the label. Each capture accepts one draft. With the v0.4.0 plugin, choose **Share updated page** in the success dialog to continue drawing on the same page. Ask the assistant to read the updated shared page before preparing the next edit. **Done** finishes without sharing again. After Undo, share again for a preview of the reverted page. For an untitled page, save the notebook, share again and prepare a fresh draft before applying.
 
 ## Use a browser chat manually
 
-The next Windows ZIP and Linux archive include a local handoff helper for chats that accept images. Install and enable the XournalppMcp plugin (Linux: `./install.sh --plugin`; Windows: `.\install-plugin.ps1`), then restart Xournal++. From the folder containing `dist` (the installed version directory on Linux, the extracted ZIP on Windows), run:
+The v0.4.0 Windows ZIP and Linux archive include a local handoff helper for chats that accept images. Install and enable the XournalppMcp plugin (Linux: `./install.sh --plugin`; Windows: `.\install-plugin.ps1`), then restart Xournal++. From the folder containing `dist` (the installed version directory on Linux, the extracted ZIP on Windows), run:
 
 1. Run `node dist/handoff.js init` once. Open a saved notebook, select the page and choose **Plugin → Xournal++ MCP: Share current page**.
 2. Run `node dist/handoff.js export "scratch"`, replacing `scratch` with an existing private folder. Open the capture folder printed by the command. Review **page.png**, manually attach that image to your chosen chat, and paste **prompt.txt** together with your question.
 3. Save the raw JSON reply as **reply.json**. Run `node dist/handoff.js import "capture-folder" "path/to/reply.json"` using the printed capture folder and your reply file. Open **preview.png** in the capture folder.
-4. In Xournal++ choose **Plugin → Xournal++ MCP: Apply drawing**. Check the notebook, page, layer and object counts, then choose **Apply** or **Cancel**. Use **Edit → Undo** for each inserted object.
+4. In Xournal++ choose **Plugin → Xournal++ MCP: Apply drawing**. Check the notebook, page, layer and object counts, then choose **Apply** or **Cancel**. Use **Edit → Undo** to remove the inserted text and ink batches.
 
 Only native text labels and straight pen strokes are accepted (up to 32 items, 32 KiB of JSON). The helper operates offline. You choose what to send to the chat and can remove the scratch folder afterward. If the capture expires after 15 minutes, you change the target, or a different draft is already pending, share again and generate a response for the new capture. Chat image support and response quality depend on the provider and plan.
 

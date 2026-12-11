@@ -1,6 +1,6 @@
 {
   "name": "xournalpp-mcp",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "private": true,
   "description": "Local MCP companion for the official Xournal++ editor",
   "license": "MIT",
