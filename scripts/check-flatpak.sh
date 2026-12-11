@@ -7,8 +7,16 @@ notes=$(mktemp -d "$HOME/Xournal++ test.XXXXXXXX")
 trap 'rm -rf -- "$work" "$notes"' EXIT
 tar xzf "$archive" -C "$work"
 bundle="$work/$(basename "$archive" .tar.gz)"
-cp "$bundle/app/examples/circuits.xopp" "$notes/A.xopp"
-cp "$bundle/app/examples/energy.xopp" "$notes/B.xopp"
+root="$notes"
+acceptance=test/flatpak-live.mjs
+if [[ ${2:-} == pdf ]]; then
+  root="$notes/allowed"
+  python3 test/pdf-live-fixture.py "$root"
+  acceptance=test/pdf-live.mjs
+else
+  cp "$bundle/app/examples/circuits.xopp" "$root/A.xopp"
+  cp "$bundle/app/examples/energy.xopp" "$root/B.xopp"
+fi
 if "$bundle/install.sh" --flatpak --client claude --root "$work"; then
   echo "The Flatpak accepted a host-private temporary notebook root" >&2
   exit 1
@@ -17,7 +25,7 @@ if XOURNALPP_MCP_BRIDGE="$work/terminal-only" "$bundle/install.sh" --flatpak; th
   echo "A terminal-only bridge setting disagrees with the desktop launcher" >&2
   exit 1
 fi
-setup=$("$bundle/install.sh" --flatpak --client claude --root "$notes")
+setup=$("$bundle/install.sh" --flatpak --client claude --root "$root")
 printf '%s\n' "$setup"
 # Capture exactly the shell-quoted registration emitted by our installer.
 claude() { registration=("$@"); }
@@ -37,9 +45,9 @@ cleanup() {
 }
 trap cleanup EXIT
 for name in A B; do
-  flatpak run "${backend[@]}" --command=xournalpp com.github.xournalpp.xournalpp "$notes/$name.xopp" >"$work/editor-$name.log" 2>&1 &
+  flatpak run "${backend[@]}" --command=xournalpp com.github.xournalpp.xournalpp "$root/$name.xopp" >"$work/editor-$name.log" 2>&1 &
   editors+=("$!")
   # Start the second editor after the first has initialized its shared stock profile.
   /usr/bin/python3 test/flatpak-ui.py identify "$name.xopp"
 done
-node test/flatpak-live.mjs "$app" "$notes" "${registration[@]}"
+node "$acceptance" "$app" "$root" "${registration[@]}"

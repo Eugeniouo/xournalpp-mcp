@@ -5,6 +5,8 @@ on:
       - '.github/workflows/windows-live-runtime.yml'
       - 'test/windows-live/**'
       - 'test/flatpak-live.mjs'
+      - 'test/pdf-live.mjs'
+      - 'test/pdf-live-fixture.py'
       - 'plugin/XournalppMcp/**'
       - 'src/live*.ts'
       - 'src/cli.ts'
@@ -99,11 +101,39 @@ jobs:
           Pop-Location
           $serverArgs = $registration.args
           node test/flatpak-live.mjs $package $env:LIVE_TEST_NOTES -- $registration.command @serverArgs
+          # Finish the disposable plain-paper session before using the same
+          # stock editor and installed package with newly generated PDF notes.
+          Get-Process xournalpp -ErrorAction SilentlyContinue | Stop-Process
+          Start-Sleep -Seconds 2
+          $pdfWork = (New-Item -Type Directory "$env:RUNNER_TEMP/PDF 測試").FullName
+          python test/pdf-live-fixture.py "$pdfWork/allowed"
+          $env:LIVE_TEST_NOTES = (Get-Item "$pdfWork/allowed").FullName
+          $env:XOURNALPP_MCP_BRIDGE = (New-Item -Type Directory "$env:RUNNER_TEMP/pdf-bridge").FullName
+          New-Item -Type Directory "$env:LIVE_TEST_NOTES/other" | Out-Null
+          Copy-Item "$env:LIVE_TEST_NOTES/B.xopp" "$env:LIVE_TEST_NOTES/other/A.xopp"
+          foreach ($n in @('A','B')) {
+            Start-Process $exe -ArgumentList ('"{0}"' -f (Join-Path $env:LIVE_TEST_NOTES "$n.xopp"))
+            Start-Sleep -Seconds 2
+          }
+          Push-Location $package
+          Move-Item gemini-project gemini-project-paper
+          node setup-gemini.mjs --root $env:LIVE_TEST_NOTES $exe
+          $registration = (Get-Content -Raw gemini-project/.gemini/settings.json | ConvertFrom-Json).mcpServers.xournalpp
+          Pop-Location
+          $serverArgs = $registration.args
+          node test/pdf-live.mjs $package $env:LIVE_TEST_NOTES -- $registration.command @serverArgs
       - uses: actions/upload-artifact@v4
         if: success()
         with:
           name: synthetic-live-edits
           path: live-evidence/
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: pdf-live-windows
+          path: pdf-live-evidence/
           retention-days: 7
           if-no-files-found: error
       - uses: actions/upload-artifact@v4

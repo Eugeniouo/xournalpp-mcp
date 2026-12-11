@@ -63,6 +63,10 @@ def main(pid, *labels):
         send_keys('^s')
     elif labels == ('Edit', 'Undo: Insert elements'):
         send_keys('^z')
+    elif labels == ('Navigation', 'Next Page'):
+        send_keys('^{PGDN}')
+    elif labels == ('Navigation', 'Previous Page'):
+        send_keys('^{PGUP}')
     elif labels == ('File', 'New'):
         # Switch the owner to a separate saved notebook as well as testing the
         # other process showing B.xopp. The new document shares A's basename.
