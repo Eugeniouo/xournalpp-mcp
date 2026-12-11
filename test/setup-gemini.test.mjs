@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdir, mkdtemp, realpath, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import test from 'node:test';
+
+test('Gemini project setup keeps paths, confirmations and existing settings', async t => {
+  const cwd = await realpath(await mkdtemp(join(tmpdir(), 'Gemini école ')));
+  t.after(() => rm(cwd, { recursive: true, force: true }));
+  const script = fileURLToPath(new URL('../scripts/setup-gemini.mjs', import.meta.url));
+  const editor = join(cwd, 'editor app.exe');
+  const server = join(cwd, 'dist', 'cli.js');
+  const root = join(cwd, 'examples');
+  const run = (...args) => spawnSync(process.execPath, [script, editor, ...args], { cwd, encoding: 'utf8' });
+  assert.match(run().stderr, /Missing file: .*cli.js/);
+  await mkdir(join(cwd, 'dist'));
+  await writeFile(server, '');
+  assert.match(run().stderr, /Missing directory: .*examples/);
+  await mkdir(root);
+  assert.match(run().stderr, /Missing file: .*editor app.exe/);
+  await writeFile(editor, '');
+  assert.equal(run().status, 0);
+  const path = join(cwd, 'gemini-project', '.gemini', 'settings.json');
+  const content = await readFile(path, 'utf8');
+  assert.deepEqual(JSON.parse(content), { mcpServers: { xournalpp: {
+    command: process.execPath, args: [server, '--root', root, '--xournal', editor], trust: false,
+  } } });
+  assert.equal(run().status, 0);
+  assert.equal(await readFile(path, 'utf8'), content);
+  const selected = join(cwd, 'Cours été');
+  assert.match(run('--root', 'relative').stderr, /absolute directory/);
+  assert.match(run('--root', selected).stderr, /Missing directory/);
+  assert.match(run('--root', editor).stderr, /Missing directory/);
+  assert.match(run('--root', selected, '--root', root).stderr, /Usage/);
+  await mkdir(selected);
+  assert.match(run('--root', selected).stderr, /Existing settings differ/);
+  assert.equal(await readFile(path, 'utf8'), content);
+  await rm(path);
+  assert.equal(run('--root', selected).status, 0);
+  const custom = await readFile(path, 'utf8');
+  const config = JSON.parse(custom).mcpServers.xournalpp;
+  assert.deepEqual(config.args, [server, '--root', selected, '--xournal', editor]);
+  assert.equal(config.trust, false);
+  assert.equal(run('--root', selected).status, 0);
+  assert.equal(await readFile(path, 'utf8'), custom);
+  await writeFile(path, '{"other": true}');
+  const conflict = run();
+  assert.equal(conflict.status, 1);
+  assert.match(conflict.stderr, /Existing settings differ/);
+  assert.equal(await readFile(path, 'utf8'), '{"other": true}');
+});

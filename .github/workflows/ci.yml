@@ -25,3 +25,16 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npm audit --omit=dev --audit-level=high
+      - name: Check Gemini setup from the Windows ZIP
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          ./scripts/package.ps1
+          $zip = Get-Item artifacts/xournalpp-mcp-*-win-x64.zip
+          Expand-Archive $zip.FullName artifacts/zip-check
+          Set-Location artifacts/zip-check
+          $notes = (New-Item -Type Directory 'Cours été').FullName
+          node ./setup-gemini.mjs --root $notes (Get-Command node.exe).Source
+          if ($LASTEXITCODE) { throw 'Packaged Gemini setup failed' }
+          $entry = (Get-Content gemini-project/.gemini/settings.json -Raw | ConvertFrom-Json).mcpServers.xournalpp
+          if ($entry.args[2] -ne $notes -or $entry.trust -ne $false) { throw 'Unexpected packaged settings' }
