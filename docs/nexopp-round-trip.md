@@ -13,7 +13,7 @@ Original SHA-256 values, checked again after the run on both the checkout files 
 - Energy: `88e432b2b916e006d43bbc67d62a974d345258c388abe846d69cf2c0bdd9a49c`
 - Circuits: `962f39e5b5f5e23533ffadb70e0f77c42b9c61a7a7494236083013992ca9dbbe`
 
-On Linux x86-64, OpenJDK 21.0.13+9, Kotlin/JVM 2.0.20, JUnit 4.13.2, Hamcrest Core 1.3 and Python 3.12.14: direct compilation exited 0; JUnit passed 78 format/XML tests (exit 0); each save, semantic comparison and hash check exited 0. The upstream Android build wrapper (`scripts/build.sh testDebugUnitTest`) exited 1 because its shared toolchain at `/data/android` was absent. The commands below exercise the upstream JVM source directly. The real-notebook test was excluded to keep the input scope to public examples and test fixtures. The later Linux native rendering check is documented below. See the separate APK/emulator check below. Windows GUI acceptance for these round-trips remains pending.
+On Linux x86-64, OpenJDK 21.0.13+9, Kotlin/JVM 2.0.20, JUnit 4.13.2, Hamcrest Core 1.3 and Python 3.12.14: direct compilation exited 0; JUnit passed 78 format/XML tests (exit 0); each save, semantic comparison and hash check exited 0. The upstream Android build wrapper (`scripts/build.sh testDebugUnitTest`) exited 1 because its shared toolchain at `/data/android` was absent. The commands below exercise the upstream JVM source directly. The real-notebook test was excluded to keep the input scope to public examples and test fixtures. The sections below cover Linux rendering and the published Android APK. Windows GUI acceptance for these round-trips remains pending.
 
 ## Reproduce in Bash
 
@@ -191,6 +191,8 @@ The published [NeXopp v1.0.0 APK](https://github.com/bamonroe/NeXopp/releases/ta
 
 On Save, the APK replaced Energy’s title `Energy` and Circuits’ title `Notebook` with `Xournal++ document - see https://xournalpp.github.io/`. Comparing the entire ordered XML after substituting just the original title gave exact semantic equality for both files. Direct Linux Xournal++ exports of the Android-saved files differed from the original previews by **0 RGBA pixels on all three pages** at 1555 × 2199. The original files retained the SHA-256 values above. This title loss occurs in the released Android app; the separately tested JVM revision preserved both titles.
 
+Before Save and after reopening each saved copy from Downloads with cleared test-app data, `adb exec-out screencap -p` captured the initial viewport at 720 × 1280 (240 dpi). The same canvas crop, Pillow box `(100, 180, 720, 1280)`, had **0 of 682,000 RGB pixels changed** for Energy and **0 of 682,000** for Circuits. This covers the visible region at the initial zoom. The Linux comparison above covers both complete Circuits pages.
+
 ### Reproduce the title change
 
 Use an empty emulator Downloads folder. With Android SDK Emulator 37.3.10 and Platform Tools 37.0.3, the Linux host ran an API 26 AVD using software CPU and GPU emulation. The working launch options were `ANDROID_I_WANT_MY_TCG=yes emulator -avd Issue10 -no-window -no-audio -no-snapshot -no-boot-anim -accel off -gpu swiftshader -feature -GLDMA -memory 1536`.
@@ -208,16 +210,25 @@ for n in energy circuits title; do adb push "$n.xopp" "/sdcard/Download/$n.xopp"
 adb shell am start -W -n com.xopp.android/.MainActivity
 ```
 
-For each copy, choose **Menu → Open → Downloads**, open the notebook, then choose **Menu → Save**. Pull each saved file under a new local name. From the fixture directory above:
+Use **Menu → Open → Downloads** to open each file. For Energy and Circuits choose **Menu → Save**. For the minimal title fixture choose **Menu → Save As… → Original (gzip)** and save as `document.xopp` in Downloads. This changed `Keep me` to the same default title and preserved all other compared values. Pull the saved files under new local names. From the fixture directory above:
 
 ```bash
-for n in energy circuits title; do adb pull "/sdcard/Download/$n.xopp" "$n.android.xopp"; done
+for n in energy circuits; do adb pull "/sdcard/Download/$n.xopp" "$n.android.xopp"; done
+adb pull /sdcard/Download/document.xopp title.android.xopp
 python3 - <<'PYTHON'
-import gzip
+import gzip, subprocess, tempfile
 from xml.etree import ElementTree as ET
 for name in ('energy', 'circuits', 'title'):
-    for suffix in ('', '.android'):
-        with gzip.open(name + suffix + '.xopp') as f:
-            print(name + suffix, ET.parse(f).findtext('title'))
+    with gzip.open(name + '.xopp') as f:
+        original_title = ET.parse(f).findtext('title')
+    with gzip.open(name + '.android.xopp') as f:
+        saved = ET.parse(f)
+    print(name, original_title, '->', saved.findtext('title'))
+    assert saved.findtext('title') == 'Xournal++ document - see https://xournalpp.github.io/'
+    saved.find('title').text = original_title
+    with tempfile.NamedTemporaryFile() as copy:
+        with gzip.open(copy.name, 'wb') as f:
+            saved.write(f, encoding='utf-8')
+        subprocess.run(['python3', 'compare.py', name + '.xopp', copy.name], check=True)
 PYTHON
 ```
