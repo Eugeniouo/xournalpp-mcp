@@ -11,13 +11,16 @@ function Download($url, $file, $sha) {
     Invoke-WebRequest $url -OutFile $file
     if ((Get-FileHash $file).Hash -ne $sha) { throw "Unexpected digest: $file" }
 }
-./scripts/package.ps1
-Expand-Archive (Get-Item artifacts/xournalpp-mcp-*-win-x64.zip).FullName "$work/package"
+Download 'https://github.com/Eugeniouo/xournalpp-mcp/releases/download/v0.3.0/xournalpp-mcp-0.3.0-win-x64.zip' "$work/pilot.zip" 'fa8e74a79190377523315b757f073453eae247952f916af504ad56caa9bc1a35'
+Expand-Archive "$work/pilot.zip" "$work/package"
+Copy-Item ./scripts/setup-gemini.mjs "$work/package"
+New-Item -ItemType Directory "$repo/artifacts" | Out-Null
 Download 'https://github.com/xournalpp/xournalpp/releases/download/v1.3.8/xournalpp-1.3.8-windows-portable-AMD64.zip' "$work/editor.zip" 'ed85dc5765c2cea8b3f3d224bbda1dd454f197c4c938ecd939f3d922daae488d'
 Expand-Archive "$work/editor.zip" "$work/editor"
 $editor = (Get-ChildItem "$work/editor" -Recurse -Filter xournalpp-wrapper.exe | Select-Object -First 1).FullName
 & $editor --version
 Set-Location "$work/package"
+./install-plugin.ps1
 node ./setup-gemini.mjs --root $vault $editor
 Set-Location gemini-project
 $env:GEMINI_CLI_HOME = "$work/gemini-home"
