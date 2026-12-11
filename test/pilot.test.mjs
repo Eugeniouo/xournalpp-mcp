@@ -157,6 +157,29 @@ test("MCP stdio workflow ships page and preview images and refuses conflicting d
   assert.equal((await call("prepare_drawing", request)).isError, true);
 });
 
+test("a fresh capture after Save As accepts one of two competing edits", async (t) => {
+  const root = await fixture(t);
+  const bridge = new Bridge(root);
+  const items = [drawItem.parse({ type: "text", at: [10, 10], text: "Label" })];
+  async function share(capture, name, saved) {
+    await writeFile(join(root, capture + ".png"), image);
+    await writeFile(join(root, capture + ".capture"),
+      ["2", capture, 1, 200, 300, Number(saved), Buffer.from(name).toString("hex")].join("\t") + "\n");
+    await appendFile(join(root, "snapshot.ready"), capture + "\n");
+  }
+  await share(id, "Untitled", false);
+  assert.equal((await bridge.prepare(id, "Preview", items)).data.saved, false);
+  const next = "b4d32240-451c-4227-8924-a1fde3ae80db";
+  await share(next, "Saved.xopp", true);
+  await assert.rejects(bridge.prepare(id, "Preview", items), /different page/);
+  const results = await Promise.allSettled(["First", "Second"].map(description =>
+    bridge.prepare(next, description, items)));
+  assert.equal(results.filter(result => result.status === "fulfilled").length, 1);
+  assert.match(results.find(result => result.status === "rejected").reason.message, /another draft/);
+  assert.equal(await bridge.status(id), "superseded");
+  assert.equal(await bridge.status(next), "pending");
+});
+
 test("insertion stages a dense native page and preserves its fill and layers", async (t) => {
   const root = await fixture(t);
   const bridge = new Bridge(root);

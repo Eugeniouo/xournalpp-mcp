@@ -27,6 +27,8 @@ The plugin exports a PNG and publishes metadata under a unique capture identifie
 
 Version 1 captures support drawing drafts. Version 2 captures also support full-page drafts. Both can be previewed while untitled. Applying requires a saved document identity and a new capture if the document was saved after sharing. When the user confirms the edit, the plugin checks the notebook path, page index and count, page dimensions, selected layer and rendered pixels. It claims the draft before changing the document. Drawing drafts create one native Undo group for the strokes and a separate group for labels. This design relies on the editor's user interface for confirmation and makes no promise of a persistent page ID across changes.
 
+A continuation must finish the old draft before publishing another capture. It requires an explicit choice to share the result, the same saved notebook, page and layer, and a fresh render and identifier. A page insertion changes the destination, so its result still requires an explicit Share. Save As establishes a new path. The plugin cannot transfer an untitled capture or its draft to that path.
+
 ## Boundaries
 
 Search and native export use chosen notebook folders. The preview renderer receives a private copy of the parsed notebook and copies of its checked backgrounds. It reads the same notebook revision that supplied the typed text. The plugin can share any open page through an explicit user action. The exchange is intended for processes running as the same desktop user and lives outside the repository. The MCP client receives only tool results. If it uses a cloud model, those results can be processed there.

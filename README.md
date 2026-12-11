@@ -166,7 +166,7 @@ For live editing, run `scripts/install-plugin.sh --dry-run` to see the destinati
 
 Start the MCP server before sharing. It initializes `${XDG_STATE_HOME:-$HOME/.local/state}/xournalpp-mcp`. If you use `XOURNALPP_MCP_BRIDGE`, set the same absolute directory in the editor environment and the MCP registration.
 
-Open a saved scratch copy of `circuits.xopp`. Choose **Plugin → Xournal++ MCP: Share current page**, request a preview of a text label, then choose **Apply drawing** and confirm the page and layer. Use **Edit → Undo** to remove the label. Each share accepts one draft. Share again before requesting another. For an untitled page, save the notebook, share again and prepare a fresh draft before applying.
+Open a saved scratch copy of `circuits.xopp`. Choose **Plugin → Xournal++ MCP: Share current page**, request a preview of a text label, then choose **Apply drawing** and confirm the page and layer. Use **Edit → Undo** to remove the label. Each capture accepts one draft. With the updated source plugin, choose **Share updated page** in the success dialog to continue drawing on the same page. Ask the assistant to read the updated shared page before preparing the next edit. **Done** finishes without sharing again. After Undo, share again for a preview of the reverted page. For an untitled page, save the notebook, share again and prepare a fresh draft before applying.
 
 ## Work from chat
 

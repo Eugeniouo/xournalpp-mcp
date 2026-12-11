@@ -4,6 +4,7 @@ local MAX_DRAFT = 512 * 1024
 local MAX_PAGE_DRAFT = 4 * 1024 * 1024
 local current_capture
 local pending_confirmation
+local pending_reshare
 
 local function bridge_path()
     local override = os.getenv("XOURNALPP_MCP_BRIDGE")
@@ -42,12 +43,19 @@ local function atomic_write(path, value)
     end
 end
 
-local function new_id()
+local function new_id(directory)
+    -- Linux Xournal++ can start separate plugin instances with the same Lua RNG seed.
+    local uuid = read_file("/proc/sys/kernel/random/uuid", 64)
+    if uuid and uuid:match("^[0-9a-f-]+\n$") and #uuid == 37 then return uuid:sub(1, -2) end
     local template = "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx"
-    return (template:gsub("[xy]", function(value)
-        local digit = value == "x" and math.random(0, 15) or math.random(8, 11)
-        return ("%x"):format(digit)
-    end))
+    local id
+    repeat
+        id = template:gsub("[xy]", function(value)
+            local digit = value == "x" and math.random(0, 15) or math.random(8, 11)
+            return ("%x"):format(digit)
+        end)
+    until not read_file(directory .. "/" .. id .. ".capture", 1024)
+    return id
 end
 
 local function append_capture(path, id)
@@ -147,22 +155,44 @@ local function guarded(callback)
     if not ok then notify(tostring(message):gsub("^.-:%d+: ", ""), true) end
 end
 
-local function share()
+local function is_current(capture)
+    return os.difftime(os.time(), capture.time) <= MAX_AGE and
+        last_capture(capture.directory .. "/snapshot.ready") == capture.id
+end
+
+local function same_target(expected, current)
+    for key, value in pairs(expected) do
+        if current[key] ~= value then return false end
+    end
+    return true
+end
+
+local function share(previous)
     local directory = bridge_path()
     assert(read_file(directory .. "/protocol-v1", 64) == "xournalpp-mcp\n",
         "Start the Xournal++ MCP server before sharing.")
-    local id = new_id()
+    local id = new_id(directory)
     local state = page_state()
+    if previous then
+        assert(directory == previous.directory and same_target(previous.state, state) and is_current(previous), "Share the current page manually.")
+    end
     local base = directory .. "/" .. id
     local name = state.path == "" and "Untitled" or state.path:match("[^/\\]+$") or "Notebook"
     local image = render(base .. ".png", state)
     local version = read_file(directory .. "/protocol-v2", 64) == "xournalpp-mcp\n" and "2" or "1"
     local fields = { version, id, state.page, state.width, state.height, state.path == "" and "0" or "1", to_hex(name) }
     atomic_write(base .. ".capture", table.concat(fields, "\t") .. "\n")
+    if previous then assert(is_current(previous), "Another capture became current. Share the page manually.") end
     append_capture(directory .. "/snapshot.ready", id)
     current_capture = { id = id, base = base, directory = directory, state = state, name = name, image = image, time = os.time() }
     pending_confirmation = nil
-    notify("Shared " .. name .. " · page " .. state.page .. ".")
+    pending_reshare = nil
+    if previous then return end
+    if state.path == "" then
+        notify("Shared an untitled page for preview. To apply edits, use File → Save As, then Share current page and request a fresh draft.")
+    else
+        notify("Shared " .. name .. " · page " .. state.page .. ".")
+    end
 end
 
 local function parse_draft(draft, capture)
@@ -269,16 +299,9 @@ local function parse_page_draft(draft, capture)
     return page
 end
 
-local function is_current(capture)
-    return os.difftime(os.time(), capture.time) <= MAX_AGE and
-        last_capture(capture.directory .. "/snapshot.ready") == capture.id
-end
-
 local function unchanged(capture)
     local current = page_state()
-    for key, value in pairs(capture.state) do
-        if current[key] ~= value then return false end
-    end
+    if not same_target(capture.state, current) then return false end
     local verification = capture.base .. ".verify.png"
     os.remove(verification)
     local ok, image = pcall(render, verification, current)
@@ -289,7 +312,7 @@ end
 local function confirm_draft(insert)
     local capture = current_capture
     assert(capture and is_current(capture), "Share the current page again before applying a draft.")
-    assert(capture.state.path ~= "", "Save the notebook and share the page again.")
+    assert(capture.state.path ~= "", "This draft was prepared for an untitled page. After Save As, share the saved page and request a fresh draft.")
     assert(insert or (capture.state.layer > 0 and capture.state.visible), "Select a visible drawing layer and share the page again.")
     assert(not read_file(capture.base .. ".status", 256) and not read_file(capture.base .. ".outcome", 256), "This draft was already handled. Share the page for another edit.")
     local draft = read_file(capture.base .. ".draft", MAX_PAGE_DRAFT)
@@ -380,9 +403,22 @@ function xournalppMcpConfirm(button)
         if not ok then
             error("Xournal++ interrupted the edit. Inspect the page and use Undo for any changes before sharing again.")
         end
-        notify(confirmation.insert and "Page inserted. Xournal++ records page and layer changes as separate Undo steps."
-            or "Drawing applied. Use Edit → Undo to remove its text and stroke batches.")
+        if confirmation.insert then
+            notify("Page inserted. Xournal++ records page and layer changes as separate Undo steps.")
+        else
+            pending_reshare = capture
+            app.openDialog("Drawing applied. Share the updated page for another edit? You can use Edit → Undo.",
+                { "Done", "Share updated page" }, "xournalppMcpReshare", false)
+        end
     end)
+end
+
+function xournalppMcpReshare(button)
+    local capture = pending_reshare
+    pending_reshare = nil
+    if button == 2 and capture and capture == current_capture then
+        guarded(function() share(capture) end)
+    end
 end
 
 function xournalppMcpShare() guarded(share) end
