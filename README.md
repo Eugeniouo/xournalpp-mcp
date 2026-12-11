@@ -221,7 +221,7 @@ The pilot reads standard gzip `.xopp` files. The assistant receives the pages it
 | Claude Desktop | The Windows MCPB manifest and the server extracted from the bundle are tested. Interactive verification remains open. |
 | Debian trixie, X11 | Xournal++ 1.3.8 (official x86_64 AppImage), Node 24.22.3. Both native rendering tests passed. Codex discovered the write tools. The GUI applied a text label to a shared public notebook. Its saved XML contained a native text element, and Undo removed it. |
 | Community Linux report | On Debian trixie, Openbox/X11, Xournal++ 1.3.5+dev (GTK4) and Node 20.19, cou645 (stemsee) reported 13/13 tests, reading handwriting with Claude Code and applying editable text. [Original report](https://github.com/xournalpp/xournalpp/discussions/7976#discussioncomment-20315163) |
-| Other environments | Server tests run in macOS and Ubuntu CI. The development Flatpak installer is tested on Linux/X11. Wayland and Snap live editing remain unverified. |
+| Other environments | Server tests run in macOS and Ubuntu CI. CI verifies Flatpak live editing with Xournal++ 1.3.8 on X11 and on virtual Weston/Wayland. Physical Wayland desktops, tablet input and Snap live editing remain unverified. [Test scope](docs/editor-session.md#verification) |
 
 See [verification notes](docs/verification.md) for the editor test and known redraw behavior.
 
