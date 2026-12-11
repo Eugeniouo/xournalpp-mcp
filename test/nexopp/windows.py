@@ -10,6 +10,7 @@ import sys
 import time
 import xml.etree.ElementTree as ET
 
+from check_save import verify
 from PIL import Image, ImageChops
 from pywinauto import Desktop
 from pywinauto.keyboard import send_keys
@@ -76,6 +77,9 @@ def main():
     for name, count in [('energy', 1), ('circuits', 2)]:
         sources = [Path('examples') / (name + '.xopp'), saved / (name + '.xopp')]
         hashes = [digest(p) for p in sources]
+        expected = {'energy': '88e432b2b916e006d43bbc67d62a974d345258c388abe846d69cf2c0bdd9a49c',
+                    'circuits': '962f39e5b5f5e23533ffadb70e0f77c42b9c61a7a7494236083013992ca9dbbe'}
+        assert hashes[0] == expected[name]
         for label, source in zip(('original', 'android'), sources):
             stem = name + '-' + label
             path = work / (stem + '.xopp')
@@ -101,7 +105,9 @@ def main():
                     print(ident, 'export', native.size, 'canvas', canvas.size, 'changed', pixels, flush=True)
                     assert pixels == [0, 0], ident
                 if page == count:
-                    save_as(window, out / (stem + '-windows.xopp'))
+                    written = out / (stem + '-windows.xopp')
+                    save_as(window, written)
+                    verify(source, written)
                 send_keys('%{F4}')
                 window.wait_not('visible', timeout=20)
                 time.sleep(1)

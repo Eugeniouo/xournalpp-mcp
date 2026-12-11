@@ -13,7 +13,7 @@ Original SHA-256 values, checked again after the run on both the checkout files 
 - Energy: `88e432b2b916e006d43bbc67d62a974d345258c388abe846d69cf2c0bdd9a49c`
 - Circuits: `962f39e5b5f5e23533ffadb70e0f77c42b9c61a7a7494236083013992ca9dbbe`
 
-On Linux x86-64, OpenJDK 21.0.13+9, Kotlin/JVM 2.0.20, JUnit 4.13.2, Hamcrest Core 1.3 and Python 3.12.14: direct compilation exited 0; JUnit passed 78 format/XML tests (exit 0); each save, semantic comparison and hash check exited 0. The upstream Android build wrapper (`scripts/build.sh testDebugUnitTest`) exited 1 because its shared toolchain at `/data/android` was absent. The commands below exercise the upstream JVM source directly. The real-notebook test was excluded to keep the input scope to public examples and test fixtures. The sections below cover Linux rendering and the published Android APK. The Linux and Android checks below complete the scope of this report. Opening and saving these notebooks in the real Windows GUI remains a separate, outstanding acceptance check for issue #10. The original Energy and Circuits files retained the SHA-256 values recorded above.
+On Linux x86-64, OpenJDK 21.0.13+9, Kotlin/JVM 2.0.20, JUnit 4.13.2, Hamcrest Core 1.3 and Python 3.12.14: direct compilation exited 0; JUnit passed 78 format/XML tests (exit 0); each save, semantic comparison and hash check exited 0. The upstream Android build wrapper (`scripts/build.sh testDebugUnitTest`) exited 1 because its shared toolchain at `/data/android` was absent. The commands below exercise the upstream JVM source directly. The real-notebook test was excluded to keep the input scope to public examples and test fixtures. The following sections cover Linux rendering, the published Android APK and the native Windows GUI. The original Energy and Circuits files retained the SHA-256 values recorded above.
 
 ## Reproduce in Bash
 
@@ -232,3 +232,15 @@ for name in ('energy', 'circuits', 'title'):
         subprocess.run(['python3', 'compare.py', name + '.xopp', copy.name], check=True)
 PYTHON
 ```
+
+## Windows native editor
+
+On a disposable GitHub-hosted **Windows Server 2025** desktop (build 26100), the official Xournal++ 1.3.8 AMD64 portable editor opened Energy and both Circuits pages from both the public originals and the Android-saved bytes. Each pair was opened at the same maximized window size and zoom. For all three pairs, the full native PNG exports (1555 × 2199) differed by **0 RGB pixels** and the visible canvas crops (520 × 486) differed by **0 RGB pixels**. The two Circuits pages had distinct images and visible text. This check covers the hosted Windows desktop. Windows 11 and physical tablet input were outside its scope.
+
+**Save As** in the GTK window wrote four disposable notebooks. For each example, the original and Android input produced identical decompressed Windows XML in the evidence run. Compared with the inputs:
+
+- The original titles `Energy` and `Notebook` became `Xournal++ document - see https://xournalpp.github.io/`. Both Android saves already carried that title. The Windows writer set the creator to `xournalpp 1.3.8` and added a PNG preview.
+- Page dimensions changed from 595.275591 × 841.889764 to 595.27559 × 841.88976 points. Every stroke gained an explicit `capStyle="round"`.
+- All other ordered page content matched, including backgrounds, layer names, coordinates, widths, colors, fills, and positioned text. The public source bytes retained the hashes recorded above.
+
+The [Windows acceptance workflow](../.github/workflows/nexopp-windows.yml) runs on pull requests touching its harness. It rebuilds the two temporary Android inputs using the isolated release codec and verifies each file against the SHA-256 measured on the emulator. On Windows it verifies the official editor archive, runs the [GUI driver](../test/nexopp/windows.py) and checks the four [Save As outputs](../test/nexopp/check_save.py). The run artifact contains six full window captures, six exports and four saved notebooks. [Windows evidence run](https://github.com/Eugeniouo/xournalpp-mcp/actions/runs/48808879237)
