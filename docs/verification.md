@@ -26,3 +26,9 @@ The SDK integration test checks the write tools' annotations through the same st
 ## Release 0.3.0 acceptance
 
 The pilot verification above predates packaging 0.3.0. The release workflow tests the Windows build, installed plugin files, both extracted packages and the MCP tool catalog. Repeat steps 7–8 interactively on a clean Windows installation with the released ZIP and MCPB; interactive Claude Desktop and Codex acceptance is not implied by automated tests.
+
+## Consecutive drawing edits on Linux/X11
+
+Using the source plugin on Debian trixie, Xournal++ 1.3.8 and Node 24.22.3, we shared a scratch copy of the two-page circuits example. Through local MCP STDIO, we prepared a label, cancelled the confirmation, then confirmed the same draft and chose **Share updated page**. Reading the new capture returned a different ID and PNG. The next draft added a second label on the same page without reopening the Share menu. Saving produced two native text elements. One Undo removed only the second label.
+
+A pending third draft was rejected after Undo. A fresh draft for page 1 was rejected on page 2. Saving again preserved only the first label. An untitled preview remained inapplicable after Save As until the saved page was shared with a new ID. The Windows, macOS and Wayland GUI flows for this change remain unverified.

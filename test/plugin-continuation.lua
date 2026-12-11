@@ -1,0 +1,62 @@
+-- Run from the checkout with XOURNALPP_MCP_BRIDGE pointing to an empty test directory.
+local directory = assert(os.getenv("XOURNALPP_MCP_BRIDGE"))
+local function write(path, bytes)
+    local file = assert(io.open(path, "wb"))
+    assert(file:write(bytes))
+    assert(file:close())
+end
+local function read(name)
+    local file = assert(io.open(directory .. "/" .. name, "rb"))
+    local bytes = file:read("*a")
+    file:close()
+    return bytes
+end
+local function latest()
+    return assert(read("snapshot.ready"):match("([^\n]+)\n$"))
+end
+local path, pixels, message, callback = "", "", "", ""
+local page = { pageWidth = 200, pageHeight = 300, currentLayer = 1, layers = {{ isVisible = true }} }
+app = {
+    getDocumentStructure = function() return { xoppFilename = path, currentPage = 1, pages = {page} } end,
+    export = function(options) write(options.outputFile, "\137PNG\r\n\26\n" .. pixels) end,
+    openDialog = function(text, buttons, cb) message, callback = text, cb end,
+    addTexts = function(options)
+        assert(options.allowUndoRedoAction == "grouped")
+        pixels = pixels .. options.texts[1].text
+        return {1}
+    end,
+    refreshPage = function() end,
+}
+write(directory .. "/protocol-v1", "xournalpp-mcp\n")
+dofile("plugin/XournalppMcp/main.lua")
+local function draft()
+    write(directory .. "/" .. latest() .. ".draft", "1\t" .. latest() .. "\t41\ntext\t000000\t12\t10\t10\t41\n")
+    xournalppMcpApply()
+end
+
+xournalppMcpShare()
+assert(message:find("Save As"))
+draft()
+assert(callback == "" and pixels == "")
+path = "/test/Saved.xopp"
+xournalppMcpApply()
+assert(callback == "" and pixels == "")
+xournalppMcpShare()
+local first = latest()
+draft()
+assert(callback == "xournalppMcpConfirm")
+xournalppMcpConfirm(2) -- Cancel leaves the draft available.
+assert(pixels == "" and latest() == first)
+xournalppMcpApply()
+xournalppMcpConfirm(1)
+assert(callback == "xournalppMcpReshare" and pixels == "A" and latest() == first)
+xournalppMcpReshare(2)
+local second = latest()
+assert(second ~= first and read(second .. ".png"):sub(-1) == "A")
+assert(read(first .. ".outcome") == "applied\n")
+draft()
+xournalppMcpConfirm(1)
+assert(pixels == "AA")
+path = "/other/Saved.xopp" -- Even identical pixels and basename cannot transfer consent.
+xournalppMcpReshare(2)
+assert(latest() == second)

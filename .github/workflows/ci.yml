@@ -24,6 +24,11 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm test
+      - name: Check Lua editor continuation
+        if: runner.os == 'Linux'
+        run: |
+          command -v lua5.4 || sudo apt-get install -y lua5.4
+          XOURNALPP_MCP_BRIDGE="$(mktemp -d)" lua5.4 test/plugin-continuation.lua
       - run: npm audit --omit=dev --audit-level=high
       - name: Check Gemini setup from the Windows ZIP
         if: runner.os == 'Windows'
