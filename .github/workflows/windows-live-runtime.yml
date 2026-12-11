@@ -81,9 +81,11 @@ jobs:
           $settings.Save("$config/settings.xml")
           $env:LIVE_TEST_NOTES = (New-Item -Type Directory "$env:RUNNER_TEMP/Live 測試").FullName
           $env:XOURNALPP_MCP_BRIDGE = (New-Item -Type Directory "$env:RUNNER_TEMP/live-bridge").FullName
-          foreach ($n in @('A','B','C')) {
+          foreach ($n in @('A','B')) {
             Copy-Item examples/circuits.xopp "$env:LIVE_TEST_NOTES/$n.xopp"
           }
+          New-Item -Type Directory "$env:LIVE_TEST_NOTES/other" | Out-Null
+          Copy-Item "$env:LIVE_TEST_NOTES/B.xopp" "$env:LIVE_TEST_NOTES/other/A.xopp"
           python -m pip install pywinauto==0.6.9 Pillow==11.3.0 pytesseract==0.3.13
           if (!(Test-Path "$env:ProgramFiles/Tesseract-OCR/tesseract.exe")) { choco install tesseract --yes --no-progress }
           $env:PATH = "$env:ProgramFiles/Tesseract-OCR;" + $env:PATH
@@ -97,6 +99,13 @@ jobs:
           Pop-Location
           $serverArgs = $registration.args
           node test/flatpak-live.mjs $package $env:LIVE_TEST_NOTES -- $registration.command @serverArgs
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: synthetic-live-edits
+          path: live-evidence/
+          retention-days: 7
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

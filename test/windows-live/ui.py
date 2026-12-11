@@ -65,7 +65,7 @@ def main(pid, *labels):
         send_keys('^z')
     elif labels == ('File', 'New'):
         # Switch the owner to a separate saved notebook as well as testing the
-        # other process already showing B.xopp. C is an untouched copy of B.
+        # other process showing B.xopp. The new document shares A's basename.
         send_keys('^o')
         time.sleep(.6)
         send_keys('^l')
@@ -73,15 +73,16 @@ def main(pid, *labels):
         win32clipboard.OpenClipboard()
         try:
             win32clipboard.EmptyClipboard()
-            win32clipboard.SetClipboardText(str(Path(os.environ['LIVE_TEST_NOTES'])/'C.xopp'), win32con.CF_UNICODETEXT)
+            win32clipboard.SetClipboardText(str(Path(os.environ['LIVE_TEST_NOTES'])/'other'/'A.xopp'), win32con.CF_UNICODETEXT)
         finally:
             win32clipboard.CloseClipboard()
         send_keys('^a^v{ENTER}')
+        time.sleep(1)
         for _ in range(50):
-            if 'C.xopp' in window_for(pid).window_text():
+            if win32gui.GetForegroundWindow() == window.handle and 'A.xopp' in window_for(pid).window_text():
                 return
             time.sleep(.2)
-        raise AssertionError('Owner did not open C.xopp')
+        raise AssertionError('Owner did not return from Open')
     else:
         assert labels[0] == 'Plugin'
         click(window, 'plugin')

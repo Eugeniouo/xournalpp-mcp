@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
-import { readFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { gunzipSync } from "node:zlib";
@@ -22,7 +22,7 @@ for (let i = 0; i < separator; i++) {
   }
 }
 const [command, ...args] = registration.slice(separator + 1);
-const client = new Client({ name: "flatpak-acceptance", version: "1" });
+const client = new Client({ name: "native-live-acceptance", version: "1" });
 const call = (name, args = {}) => client.callTool({ name, arguments: args });
 const windows = process.platform === "win32";
 const ui = (...args) => execFileSync(windows ? "python" : "/usr/bin/python3", [windows ? "test/windows-live/ui.py" : "test/flatpak-ui.py", ...args], { encoding: "utf8" }).trim();
@@ -34,6 +34,7 @@ assert.notEqual(owner, other, "A and B must belong to different running editor a
 const menu = (...items) => ui(owner, ...items);
 const file = join(root, "A.xopp");
 const otherFile = join(root, "B.xopp");
+const switchedFile = join(root, "other", "A.xopp");
 const originalA = await readFile(file);
 const originalB = await readFile(otherFile);
 async function saved(labels) {
@@ -88,13 +89,31 @@ try {
   }
   assert.deepEqual(await readFile(file), originalA, "Live edits must remain unsaved until the editor saves");
   await saved(["Flatpak 1", "Flatpak 2"]);
+  if (windows) {
+    await mkdir("live-evidence", { recursive: true });
+    await writeFile("live-evidence/two-labels.xopp", await readFile(file));
+  }
+  const beforeUndo = windows ? await call("read_live_page") : undefined;
   menu("Edit", "Undo: Insert elements");
+  if (beforeUndo) {
+    const stale = await call("apply_live_drawing", {
+      captureId: beforeUndo.structuredContent.captureId, description: "Capture from before Undo",
+      items: [{ type: "text", at: [100, 276], text: "Must not appear" }],
+    });
+    assert.equal(stale.isError, true);
+    assert.match(stale.content[0].text, /editor rejected the edit/i);
+  }
   const afterUndo = await call("read_live_page");
   assert.ok(firstEditImage);
   assert.ok(afterUndo.content.some(part => part.type === "image" && part.data === firstEditImage),
     "Undo must restore the displayed page to the revision after the first label");
   await saved(["Flatpak 1"]);
   const savedA = await readFile(file);
+  if (windows) {
+    await writeFile("live-evidence/after-undo.xopp", savedA);
+    await writeFile("live-evidence/first-label.png", Buffer.from(firstEditImage, "base64"));
+    await writeFile("live-evidence/after-undo.png", Buffer.from(afterUndo.content.find(part => part.type === "image").data, "base64"));
+  }
   // Switch documents inside the approving process. Focusing the other window
   // alone would leave its peer displaying the authorized file.
   menu("File", "New");
@@ -122,11 +141,11 @@ try {
     assert.equal(manualStop.structuredContent?.status, "stopped", manualStop.content[0].text);
     menu("Plugin", "Xournal++ MCP: Share current page", "OK");
     const shared = await call("read_shared_page");
-    assert.equal(shared.structuredContent?.notebook, "C.xopp", shared.content[0].text);
+    assert.equal(shared.structuredContent?.notebook, "A.xopp", shared.content[0].text);
   }
   assert.deepEqual(await readFile(file), savedA);
   assert.deepEqual(await readFile(otherFile), originalB);
-  if (windows) assert.deepEqual(await readFile(join(root, "C.xopp")), originalB);
+  if (windows) assert.deepEqual(await readFile(switchedFile), originalB);
   console.log("Two distinct editors, file-scoped approval, two native labels, Undo, paused read/apply, Stop and saved notebook bytes verified");
 } finally {
   await client.close();
