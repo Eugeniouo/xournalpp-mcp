@@ -24,11 +24,10 @@ for (let i = 0; i < separator; i++) {
 const [command, ...args] = registration.slice(separator + 1);
 const client = new Client({ name: "flatpak-acceptance", version: "1" });
 const call = (name, args = {}) => client.callTool({ name, arguments: args });
-const menu = (...items) => execFileSync("/usr/bin/python3", ["test/flatpak-ui.py", "Plugin", ...items], { stdio: "inherit" });
-const key = combo => execFileSync("xdotool", ["key", combo]);
+const menu = (...items) => execFileSync("/usr/bin/python3", ["test/flatpak-ui.py", ...items], { stdio: "inherit" });
 const file = join(root, "A.xopp");
 async function saved(labels) {
-  key("ctrl+s");
+  menu("File", "Save");
   for (let i = 0; i < 80; i++) {
     const xml = gunzipSync(await readFile(file)).toString();
     const actual = [...xml.matchAll(/<text ([^>]+)>(Flatpak [12])<\/text>/g)];
@@ -50,10 +49,12 @@ try {
   assert.equal(rendered.structuredContent?.imageAvailable, true, JSON.stringify(rendered.structuredContent));
   const grant = await call("request_live_editing", { notebook });
   assert.equal(grant.structuredContent?.file, file);
-  menu("Xournal++ MCP: Start live editing", "Start live editing");
+  menu("Plugin", "Xournal++ MCP: Start live editing", "Start live editing");
+  let firstEditImage;
   for (let n = 1; n <= 2; n++) {
     const page = await call("read_live_page");
     assert.equal(page.structuredContent?.notebook, "A.xopp", page.content[0].text);
+    if (n === 2) firstEditImage = page.content.find(part => part.type === "image")?.data;
     const applied = await call("apply_live_drawing", {
       captureId: page.structuredContent.captureId, description: "Synthetic GUI acceptance",
       items: [{ type: "text", at: [100, 210 + n * 22], text: "Flatpak " + n }],
@@ -61,9 +62,13 @@ try {
     assert.equal(applied.structuredContent?.status, "applied", applied.content[0].text);
   }
   await saved(["Flatpak 1", "Flatpak 2"]);
-  key("ctrl+z");
+  menu("Edit", "Undo");
+  const afterUndo = await call("read_live_page");
+  assert.ok(firstEditImage);
+  assert.ok(afterUndo.content.some(part => part.type === "image" && part.data === firstEditImage),
+    "Undo must restore the displayed page to the revision after the first label");
   await saved(["Flatpak 1"]);
-  menu("Xournal++ MCP: Stop live editing");
+  menu("Plugin", "Xournal++ MCP: Stop live editing");
   const stopped = await call("read_live_page");
   assert.equal(stopped.isError, true);
   assert.match(stopped.content[0].text, /stopped|expired/i);

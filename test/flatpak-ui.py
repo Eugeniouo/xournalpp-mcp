@@ -20,7 +20,7 @@ def click(label):
             for node in children(app):
                 if node.name:
                     observed.append(node.name)
-                if node.name == label and node.getState().contains(pyatspi.STATE_SHOWING):
+                if node.name == label and node.getState().contains(pyatspi.STATE_SHOWING) and node.getState().contains(pyatspi.STATE_SENSITIVE):
                     if node.queryAction().doAction(0):
                         return
         time.sleep(0.2)

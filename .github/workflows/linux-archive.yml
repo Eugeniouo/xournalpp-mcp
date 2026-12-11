@@ -65,7 +65,7 @@ jobs:
       - name: Install the stock Flathub editor in the runner's user profile
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y flatpak python3-pyatspi at-spi2-core xdotool xvfb
+          sudo apt-get install -y flatpak python3-pyatspi at-spi2-core xvfb
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
           flatpak install --user --noninteractive --no-related flathub com.github.xournalpp.xournalpp
           flatpak info com.github.xournalpp.xournalpp
