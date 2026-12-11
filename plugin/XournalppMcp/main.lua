@@ -589,7 +589,11 @@ function xournalppMcpLiveStatus()
         local s = live
         if not s then
             local message = "Live editing is off."
-            message = message .. "\n" .. (live_glib() and "LuaGObject is available for " .. _VERSION .. "." or runtime_hint())
+            if package.config:sub(1, 1) == "\\" then
+                message = message .. " Live sessions currently require Linux. Use Share current page here."
+            else
+                message = message .. "\n" .. (live_glib() and "LuaGObject is available for " .. _VERSION .. "." or runtime_hint())
+            end
             notify(message)
             return
         end

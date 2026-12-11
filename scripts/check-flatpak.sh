@@ -8,6 +8,14 @@ trap 'rm -rf -- "$work" "$notes"' EXIT
 tar xzf "$archive" -C "$work"
 bundle="$work/$(basename "$archive" .tar.gz)"
 cp "$bundle/app/examples/circuits.xopp" "$notes/A.xopp"
+if "$bundle/install.sh" --flatpak --client claude --root "$work"; then
+  echo "The Flatpak accepted a host-private temporary notebook root" >&2
+  exit 1
+fi
+if XOURNALPP_MCP_BRIDGE="$work/terminal-only" "$bundle/install.sh" --flatpak; then
+  echo "A terminal-only bridge setting disagrees with the desktop launcher" >&2
+  exit 1
+fi
 setup=$("$bundle/install.sh" --flatpak --client claude --root "$notes")
 printf '%s\n' "$setup"
 # Capture exactly the shell-quoted registration emitted by our installer.

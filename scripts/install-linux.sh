@@ -43,7 +43,7 @@ if "$flatpak_editor"; then
   command -v flatpak >/dev/null && flatpak info "$app_id" >/dev/null 2>&1 ||
     fail "Install Xournal++ from Flathub first: flatpak install --user flathub $app_id"
   # Query the selected package. Flatpak gives the editor its own XDG directories.
-  profile=$(flatpak run --command=sh "$app_id" -ec '
+  profile=$(env -u XOURNALPP_MCP_BRIDGE flatpak run --command=sh "$app_id" -ec '
     printf "%s\n" "$XDG_CONFIG_HOME" "${XOURNALPP_MCP_BRIDGE:-${XDG_STATE_HOME:-$HOME/.local/state}/xournalpp-mcp}" "$XDG_CACHE_HOME"
   ') || fail "Could not start the installed Xournal++ Flatpak."
   mapfile -t paths <<< "$profile"
@@ -53,6 +53,16 @@ if "$flatpak_editor"; then
   bridge=${paths[1]}
   [[ -z ${XOURNALPP_MCP_BRIDGE:-} || $XOURNALPP_MCP_BRIDGE == "$bridge" ]] ||
     fail "The client and Flatpak have different bridge settings. Choose the same path for both."
+  # Compare the same directory on both sides without creating a notebook or a marker.
+  # On a first install the bridge may not exist yet, so check its existing parent.
+  bridge_parent=$bridge
+  while [[ ! -e $bridge_parent ]]; do bridge_parent=$(dirname -- "$bridge_parent"); done
+  shared=("$plugin_config" "$bridge_parent" "${paths[2]}")
+  if [[ -n $root ]]; then shared+=("$root"); fi
+  host_dirs=$(stat -Lc '%d:%i' -- "${shared[@]}") &&
+    editor_dirs=$(flatpak run --command=stat "$app_id" -Lc '%d:%i' -- "${shared[@]}") &&
+    [[ $host_dirs == "$editor_dirs" ]] ||
+    fail "The host and editor must see the same config, bridge, cache and notebook directory. Choose a shared folder such as ~/Notes."
   # Keep the renderer's private input and output in the editor's visible cache.
   client_env+=(--env "TMPDIR=${paths[2]}")
   renderer="$target/scripts/xournalpp-flatpak.sh"

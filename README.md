@@ -177,7 +177,7 @@ flatpak install --user flathub com.github.xournalpp.xournalpp
 ./install.sh --flatpak --client claude --root "$HOME/Notes"
 ```
 
-Use `--client codex` for Codex. Run the printed registration in your client project, then restart the editor and open a saved, native-paper notebook from that directory in the **Flatpak**. Ask the client to start live editing the file. Choose **Plugin → Xournal++ MCP: Start live editing** and approve the displayed file, root and expiry. The plugin starts enabled on a fresh install. If you previously disabled it, enable it in Plugin Manager. With an existing registration, preserve your chosen root and use the printed bridge, renderer and temporary directory. [Official Flatpak installation](https://xournalpp.github.io/installation/linux/) · [Flathub package manifest](https://github.com/flathub/com.github.xournalpp.xournalpp/blob/8b53b53f33d42e074bed5965b68de13cfb543ff3/com.github.xournalpp.xournalpp.yaml)
+Use `--client codex` for Codex. Run the printed registration in your client project, then restart the editor and open a saved, native-paper notebook from that directory in the **Flatpak**. Ask the client to start live editing the file. Choose **Plugin → Xournal++ MCP: Start live editing** and approve the displayed file, root and expiry. The plugin starts enabled on a fresh install. If you previously disabled it, enable it in Plugin Manager. Choose a notebook directory visible at the same path on the host and in the editor, such as `$HOME/Notes`. The installer checks directory identity and uses the Flatpak desktop profile. With an existing registration, preserve your chosen root and use the printed bridge, renderer and temporary directory. [Official Flatpak installation](https://xournalpp.github.io/installation/linux/) · [Flathub package manifest](https://github.com/flathub/com.github.xournalpp.xournalpp/blob/8b53b53f33d42e074bed5965b68de13cfb543ff3/com.github.xournalpp.xournalpp.yaml)
 
 For a native editor with LuaGObject already installed for its Lua ABI, use the existing `--plugin` installer. **Live editing status** in the plugin checks the binding inside the editor process.
 
@@ -221,7 +221,7 @@ The pilot reads standard gzip `.xopp` files. The assistant receives the pages it
 | Claude Desktop | The Windows MCPB manifest and the server extracted from the bundle are tested. Interactive verification remains open. |
 | Debian trixie, X11 | Xournal++ 1.3.8 (official x86_64 AppImage), Node 24.22.3. Both native rendering tests passed. Codex discovered the write tools. The GUI applied a text label to a shared public notebook. Its saved XML contained a native text element, and Undo removed it. |
 | Community Linux report | On Debian trixie, Openbox/X11, Xournal++ 1.3.5+dev (GTK4) and Node 20.19, cou645 (stemsee) reported 13/13 tests, reading handwriting with Claude Code and applying editable text. [Original report](https://github.com/xournalpp/xournalpp/discussions/7976#discussioncomment-20315163) |
-| Other environments | Server tests run in macOS and Ubuntu CI. Live editing on Wayland and in sandboxed Flatpak/Snap packages remains unverified. |
+| Other environments | Server tests run in macOS and Ubuntu CI. The development Flatpak installer is tested on Linux/X11. Wayland and Snap live editing remain unverified. |
 
 See [verification notes](docs/verification.md) for the editor test and known redraw behavior.
 
