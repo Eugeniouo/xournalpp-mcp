@@ -29,12 +29,14 @@ $xml.settings.property.SetAttribute('value', (Get-Item $pluginPath).FullName)
 $settings = Join-Path $config 'settings.xml'
 if (Test-Path $settings) { throw 'Expected a fresh Xournal++ profile' }
 $xml.Save($settings)
-Download 'https://github.com/Eugeniouo/xournalpp-mcp/releases/download/v0.4.0/xournalpp-mcp-0.4.0-win-x64.zip' "$work/current.zip" '75178b81b2893be6e84209aefde8bc66c8b2f51fe55284d23b023165624e768f'
-Expand-Archive "$work/current.zip" "$work/current"
+Download 'https://github.com/Eugeniouo/xournalpp-mcp/releases/download/v0.4.0/xournalpp-mcp-0.4.0-win-x64.zip' "$work/v0.4.0.zip" '75178b81b2893be6e84209aefde8bc66c8b2f51fe55284d23b023165624e768f'
+Expand-Archive "$work/v0.4.0.zip" "$work/v0.4.0"
+Download 'https://github.com/Eugeniouo/xournalpp-mcp/releases/download/v0.5.0/xournalpp-mcp-0.5.0-win-x64.zip' "$work/v0.5.0.zip" 'fe8d230875d9f8f2fc1695ddb897c65ebd5a52ac0d6a4e3d5f8bc2f153445af5'
+Expand-Archive "$work/v0.5.0.zip" "$work/v0.5.0"
 $env:GEMINI_CLI_HOME = "$work/gemini-home"
 $env:GEMINI_CLI_TRUSTED_FOLDERS_PATH = "$work/trusted-folders.json"
 $env:NO_COLOR = '1'
-foreach ($package in @("$work/current", "$work/package")) {
+foreach ($package in @("$work/v0.5.0", "$work/v0.4.0", "$work/package")) {
     Set-Location $package
     node ./setup-gemini.mjs --root $vault $editor
     Set-Location gemini-project

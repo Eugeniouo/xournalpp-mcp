@@ -12,7 +12,7 @@ Unlike a generated screenshot, native notes remain editable in Xournal++: select
 
 ## Release downloads
 
-Published installers are listed on [GitHub Releases](https://github.com/Eugeniouo/xournalpp-mcp/releases). For v0.5.0 testing before publication, download the `verified-release-assets` artifact from a successful v0.5.0 run of the [release workflow](https://github.com/Eugeniouo/xournalpp-mcp/actions/workflows/release.yml). The [v0.4.0 downloads](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.4.0) remain available.
+Published installers are listed on [GitHub Releases](https://github.com/Eugeniouo/xournalpp-mcp/releases). Download the Windows ZIP, MCPB or Linux archive from the [v0.5.0 release assets](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.5.0#assets). The [v0.4.0 downloads](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.4.0) remain available.
 
 ## Editable example
 
@@ -223,7 +223,7 @@ The pilot reads standard gzip `.xopp` files. The assistant receives the pages it
 | --- | --- |
 | Xournal++ 1.3.8 on Windows x64 | Native page previews, capture of unsaved ink, editor-confirmed drawing, Undo and stale-page rejection. The Energy preview was exported by the editor. |
 | Codex | Tool discovery verified through the local app server. |
-| Gemini CLI 0.73.0 | Local discovery verified on Linux and Windows x64, including the bundled v0.4.0 helper with a Unicode vault path. An independent MCP SDK client created and read an editable notebook. Authenticated Gemini chat and its approval dialog remain unverified. |
+| Gemini CLI 0.73.0 | Local discovery verified on Linux and Windows x64, including the bundled v0.4.0 and v0.5.0 helpers with a Unicode vault path. An independent MCP SDK client created and read an editable notebook. Authenticated Gemini chat and its approval dialog remain unverified. |
 | Obsidian on Windows x64 | With Obsidian 1.15.1, the independent Xournalpp plugin 1.2.1 and the v0.3.0 ZIP, an open PDF embed refreshed after a confirmed page insertion and native Undo. [Synthetic vault setup and checks](test/obsidian-windows.md) |
 | Claude Desktop | The Windows MCPB manifest and the server extracted from the bundle are tested. Interactive verification remains open. |
 | Debian trixie, X11 | Xournal++ 1.3.8 (official x86_64 AppImage), Node 24.22.3. Both native rendering tests passed. Codex discovered the write tools. The GUI applied a text label to a shared public notebook. Its saved XML contained a native text element, and Undo removed it. |
