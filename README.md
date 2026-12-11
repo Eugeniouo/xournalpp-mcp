@@ -8,7 +8,7 @@ An open-source Model Context Protocol (MCP) server for [Xournal++](https://githu
 
 Unlike a generated screenshot, native notes remain editable in Xournal++: select individual strokes, change layers, and undo applied drawings. Use it for lecture notes, annotated diagrams, mathematics, and creative sketchbooks.
 
-[Install on Windows](#install-on-windows) · [Download v0.3.0](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.3.0) · [Reproduce the examples](examples/README.md) · [Browse on Glama](https://glama.ai/mcp/servers/Eugeniouo/xournalpp-mcp)
+[Install on Windows](#install-on-windows) · [Connect Gemini CLI](#gemini-cli) · [Download v0.3.0](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.3.0) · [Reproduce the examples](examples/README.md) · [Browse on Glama](https://glama.ai/mcp/servers/Eugeniouo/xournalpp-mcp)
 
 ## Editable example
 
@@ -49,6 +49,24 @@ codex mcp get xournalpp
 If you installed Xournal++ elsewhere, set `$editor` to the wrapper in its `bin` folder. To use your own notebooks, give `--root` the absolute path to an existing folder. Repeat `--root` for each additional folder you want the assistant to access.
 
 You can also configure the server in **Settings → MCP servers → Add server**. Name it `xournalpp`, choose **STDIO** and set the command to the path shown by `(Get-Command node.exe).Source`. Enter the absolute path to `dist\cli.js`, `--root`, your notebook folder, `--xournal`, and the full path to `xournalpp-wrapper.exe` as five separate arguments in that order. Save and select **Restart**. If you used the CLI, restart the desktop app to load the shared configuration. [Codex MCP guide](https://learn.chatgpt.com/docs/extend/mcp?surface=app#connect-codex-to-an-mcp-server)
+
+### Gemini CLI
+
+**Check account access first.** Google retired personal-account “Login with Google” for Gemini CLI on June 18, 2026, including free, Pro and Ultra accounts. Local MCP setup and connection checks can run without model access. For chat, check your existing organization's eligibility or API access, quota and billing before use. [Google's consumer account notice](https://developers.google.com/gemini-code-assist/docs/deprecations/code-assist-individuals) · [CLI authentication](https://geminicli.com/docs/get-started/authentication/)
+
+1. Install [Gemini CLI](https://geminicli.com/docs/get-started/installation/), Node.js 22.13+ and Xournal++ on the same Windows PC. Extract the [Windows x64 ZIP](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.3.0#assets) to a permanent folder. For v0.3.0, save [setup-gemini.mjs](scripts/setup-gemini.mjs) using GitHub's **Download raw file** button beside the extracted `dist` folder.
+2. Open PowerShell in that folder and run the commands below. If Xournal++ lives elsewhere, pass the quoted path to its `xournalpp-wrapper.exe` after the script name.
+
+   ```powershell
+   node .\setup-gemini.mjs
+   cd .\gemini-project
+   gemini
+   ```
+
+3. Review the workspace trust prompt and choose only the generated project folder. Keep default tool approval. In Gemini, type `/mcp` and look for `xournalpp` and its tools. From PowerShell in the same folder, `gemini mcp list` checks connectivity. **Disabled** can mean the project is untrusted. For **Disconnected**, verify the paths in `.gemini/settings.json` and that the ZIP is fully extracted. [Gemini MCP configuration](https://geminicli.com/docs/tools/mcp-server/)
+4. In an authenticated session, ask “Use Xournal++ to read page 1 of circuits.xopp” and then “Create Gemini practice.xopp with an editable text layer in the examples folder.” Review each requested action and choose one-time approval when prompted. Open the new file in Xournal++ to check its text. For live edits, follow [Edit open pages](#edit-open-pages), review the preview, confirm in the editor and try Undo.
+
+The helper registers just the extracted `examples` directory as the notebook root. Run it again from the extracted folder to check the same setup. It stops if the project settings differ. To disconnect, close the session and remove the generated project settings. This setup uses local STDIO. Browser integration is a separate project.
 
 ### Claude Desktop
 
@@ -97,6 +115,7 @@ The pilot reads standard gzip `.xopp` files. The assistant receives the pages it
 | --- | --- |
 | Xournal++ 1.3.8 on Windows x64 | Native page previews, capture of unsaved ink, editable live drawing, Undo and stale-page rejection. The Energy preview was exported by the editor. |
 | Codex | Tool discovery verified through the local app server. |
+| Gemini CLI 0.73.0 | Linux CLI connection verified with project trust and Unicode paths. An independent STDIO client discovered eight tools, read the public circuits example and created an editable notebook. Authenticated Gemini tool calls, approval dialogs and Windows live-editor acceptance remain open. |
 | Claude Desktop | The Windows MCPB manifest and the server extracted from the bundle are tested. Interactive verification remains open. |
 | macOS and Linux | Server tests run in CI. The installable pilot targets Windows x64. |
 

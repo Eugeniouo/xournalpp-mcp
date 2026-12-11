@@ -23,6 +23,7 @@ foreach ($path in @('dist', 'plugin', 'docs', 'examples', 'LICENSE', 'README.md'
     Copy-Item -LiteralPath $path -Destination $stage -Recurse
 }
 Copy-Item -LiteralPath 'scripts/install-plugin.ps1' -Destination $stage
+Copy-Item -LiteralPath 'scripts/setup-gemini.mjs' -Destination $stage
 
 Push-Location -LiteralPath $stage
 try {
