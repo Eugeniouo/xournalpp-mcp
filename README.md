@@ -168,7 +168,13 @@ Start the MCP server before sharing. It initializes `${XDG_STATE_HOME:-$HOME/.lo
 
 Open a saved scratch copy of `circuits.xopp`. Choose **Plugin → Xournal++ MCP: Share current page**, request a preview of a text label, then choose **Apply drawing** and confirm the page and layer. Use **Edit → Undo** to remove the label. Each capture accepts one draft. With the v0.4.0 plugin, choose **Share updated page** in the success dialog to continue drawing on the same page. Ask the assistant to read the updated shared page before preparing the next edit. **Done** finishes without sharing again. After Undo, share again for a preview of the reverted page. For an untitled page, save the notebook, share again and prepare a fresh draft before applying.
 
-With the development plugin, review the MCP preview and choose **Plugin → Xournal++ MCP: Apply drawing and share updated page**. This single editor action applies the drawing and captures the result for the next request. Choose **Stop sharing** to revoke this window’s last capture and discard its pending editor confirmation. The normal **Apply drawing** review dialog remains available. [Why continuous editing needs an editor API change](docs/editor-session.md)
+### Live editing on Linux (development build)
+
+Connect one local MCP client with exactly one notebook root. Enable the matching development plugin and install LuaGObject for the Lua version used by Xournal++. Open a saved, native-paper notebook and ask the client to **start live editing this file**. In Xournal++ choose **Plugin → Xournal++ MCP: Start live editing** and approve the displayed file, root and expiry.
+
+For the next 15 minutes the client can read the current page and add native drawings to that file in the approving window. For example, ask “Label the junction,” then “Add an arrow beside that label.” Each edit uses a fresh page capture. Use **Edit → Undo**, **Live editing status** or **Stop live editing** in the editor. Opening B pauses access; returning to the approved path A resumes it until expiry. Starting a new MCP connection requires fresh approval. Untitled files, PDF-backed pages and page insertion use the manual workflow. [Runtime requirements and verification](docs/editor-session.md)
+
+Without LuaGObject, **Apply drawing and share updated page** combines acceptance and the next capture in one editor action. **Stop sharing** revokes that manual capture.
 
 ## Use a browser chat manually
 

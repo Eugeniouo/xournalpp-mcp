@@ -102,3 +102,58 @@ xournalppMcpConfirm(1)
 assert(not io.open(directory .. "/" .. mine .. ".capture", "rb"))
 assert(not io.open(directory .. "/" .. mine .. ".png", "rb"))
 assert(pixels == pixels_after and latest() == other and read(other .. ".capture") == "other window")
+
+-- Simulate timed callbacks, including advancing the clock without a wall-clock wait.
+local token = "12345678-1234-1234-1234-123456789abc"
+local dir = directory .. "/live-" .. token
+assert(os.execute("mkdir '" .. dir:gsub("'", "'\\''") .. "'"))
+local now, tick, symlink = os.time(), nil, nil
+local clock = os.time
+os.time = function() return now end
+package.loaded.LuaGObject = {GLib={
+    file_test=function(name, kind) return kind == "IS_REGULAR" or name == symlink end,
+    timeout_add=function(_, _, callback_fn) tick = callback_fn end,
+}}
+local exports = 0
+local export = app.export
+app.export = function(opts) exports = exports + 1; export(opts) end
+write(directory .. "/live-invite", token)
+local function offer()
+    write(dir .. "/offer", (now+900) .. "\n/test\n/test/A.xopp")
+end
+local sequence = 0
+local function command(op)
+    sequence = sequence + 1
+    local id = ("%08x-1234-1234-1234-123456789abc"):format(sequence)
+    write(dir .. "/command", id .. "\t" .. (now+8) .. "\t" .. op)
+    assert(tick())
+    return read("live-" .. token .. "/reply"):sub(38)
+end
+offer()
+path = ""
+xournalppMcpStartLive()
+assert(not tick)
+path = "/test/A.xopp"
+xournalppMcpStartLive()
+xournalppMcpConfirmLive(2)
+assert(not tick)
+xournalppMcpStartLive()
+xournalppMcpConfirmLive(1)
+assert(tick and command("read") == "ok")
+local before = exports
+path = "/test/B.xopp"
+assert(command("read"):find("paused") and exports == before)
+path = "/test/A.xopp"
+symlink = "/test"
+assert(command("read"):find("path changed") and exports == before)
+symlink = nil
+assert(command("read") == "ok")
+local capture = read("live-" .. token .. "/snapshot.ready"):match("([^\n]+)\n$")
+local label = "1\t" .. capture .. "\t41\ntext\t000000\t12\t10\t10\t41\n"
+write(dir .. "/" .. capture .. ".draft", label)
+assert(command("apply:" .. capture) == "ok")
+local applied = pixels
+assert(command("apply:" .. capture) ~= "ok" and pixels == applied)
+now = now+901
+assert(not tick() and read("live-" .. token .. "/state") == "stopped")
+os.time = clock

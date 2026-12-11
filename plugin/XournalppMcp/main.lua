@@ -167,10 +167,7 @@ local function same_target(expected, current)
     return true
 end
 
-local function share(previous)
-    local directory = bridge_path()
-    assert(read_file(directory .. "/protocol-v1", 64) == "xournalpp-mcp\n",
-        "Start the Xournal++ MCP server before sharing.")
+local function capture_page(directory, previous)
     local id = new_id(directory)
     local state = page_state()
     if previous then
@@ -184,7 +181,14 @@ local function share(previous)
     atomic_write(base .. ".capture", table.concat(fields, "\t") .. "\n")
     if previous then assert(is_current(previous), "Another capture became current. Share the page manually.") end
     append_capture(directory .. "/snapshot.ready", id)
-    current_capture = { id = id, base = base, directory = directory, state = state, name = name, image = image, time = os.time() }
+    return { id = id, base = base, directory = directory, state = state, name = name, image = image, time = os.time() }
+end
+
+local function share(previous)
+    local directory = bridge_path()
+    assert(read_file(directory .. "/protocol-v1", 64) == "xournalpp-mcp\n", "Start the Xournal++ MCP server before sharing.")
+    current_capture = capture_page(directory, previous)
+    local state, name = current_capture.state, current_capture.name
     pending_confirmation = nil
     pending_reshare = nil
     if previous then return end
@@ -309,8 +313,8 @@ local function unchanged(capture)
     return ok and image == capture.image
 end
 
-local function prepare_confirmation(insert)
-    local capture = current_capture
+local function prepare_confirmation(insert, capture)
+    capture = capture or current_capture
     assert(capture and is_current(capture), "Share the current page again before applying a draft.")
     assert(capture.state.path ~= "", "This draft was prepared for an untitled page. After Save As, share the saved page and request a fresh draft.")
     assert(insert or (capture.state.layer > 0 and capture.state.visible), "Select a visible drawing layer and share the page again.")
@@ -379,16 +383,20 @@ local function insert_page(capture, page)
     app.refreshPage()
 end
 
-local function apply_confirmation(confirmation, share_after)
+local function apply_confirmation(confirmation, share_after, check_live)
     local capture = confirmation.capture
     local edit = confirmation.edit
     local status = capture.base .. ".status"
-    assert(capture == current_capture and is_current(capture), "Share the current page again before applying.")
+    assert((check_live or capture == current_capture) and is_current(capture), "Share the current page again before applying.")
     local outcome = capture.base .. ".outcome"
     assert(not read_file(status, 256) and not read_file(outcome, 256), "This draft was already handled.")
     if not unchanged(capture) then
         atomic_write(outcome, "rejected\n")
         error("Could not verify the shared page or layer. Share the page again and request a fresh draft.")
+    end
+    if check_live then
+        check_live()
+        assert(same_target(capture.state, page_state()), "Target changed. Read the live page again.")
     end
     atomic_write(status, "applying\n")
     local ok = pcall(function()
@@ -404,6 +412,7 @@ local function apply_confirmation(confirmation, share_after)
     if not ok then
         error("Xournal++ interrupted the edit. Inspect the page and use Undo for any changes before sharing again.")
     end
+    if check_live then return end
     if confirmation.insert then
         notify("Page inserted. Xournal++ records page and layer changes as separate Undo steps.")
     elseif share_after then
@@ -449,11 +458,136 @@ function xournalppMcpStopSharing()
     end)
 end
 
+-- The MCP connection owns the private exchange directory. Only an editor click
+-- can claim its offer. Manual Share and browser drafts use a different bridge.
+local live, offered
+local function live_offer()
+    local token = read_file(bridge_path() .. "/live-invite", 36)
+    assert(token and #token == 36 and token:match("^[a-f0-9%-]+$"), "Ask your local MCP client to request live editing for this notebook first.")
+    local dir = bridge_path() .. "/live-" .. token
+    local offer = read_file(dir .. "/offer", 8192) or ""
+    local expires, root, file = offer:match("^(%d+)\n(/[^\n]*)\n(/[^\n]+)$")
+    expires = tonumber(expires)
+    assert(expires and os.time() < expires and expires <= os.time()+900, "Request a fresh 15-minute live grant.")
+    assert(file:sub(1,#root+1) == root .. "/" or root == "/", "File outside configured root.")
+    local ok, binding = pcall(require, "LuaGObject")
+    assert(ok, "Live editing needs LuaGObject for the editor's Lua runtime. Manual editing is available.")
+    return { dir=dir, root=root, file=file, expires=expires, glib=binding.GLib }
+end
+
+local function target(s)
+    assert(os.time() < s.expires, "Live editing expired.")
+    assert(app.getDocumentStructure().xoppFilename == s.file, "Live editing paused. Return to the authorized saved file.")
+    local prefix = ""
+    for component in s.file:gmatch("[^/]+") do
+        prefix = prefix .. "/" .. component
+        assert(component ~= "." and component ~= ".." and not s.glib.file_test(prefix, "IS_SYMLINK"), "Authorized path changed.")
+    end
+    assert(s.glib.file_test(s.file, "IS_REGULAR"), "Authorized file unavailable.")
+    local state = page_state()
+    assert(state.path == s.file and state.pdf == "" and state.visible and state.layer > 0, "Select a visible layer of the authorized notebook. PDF backgrounds are unsupported in live mode.")
+end
+
+local function clear_capture(s)
+    if not s.capture then return end
+    for _, suffix in ipairs({".capture",".png",".draft",".status",".outcome"}) do
+        os.remove(s.capture.base .. suffix)
+    end
+    s.capture = nil
+end
+
+local function end_live(s)
+    live = nil
+    if read_file(s.dir .. "/state", 32) then atomic_write(s.dir .. "/state", "stopped") end
+    clear_capture(s)
+end
+
+local function live_tick(s)
+    if live ~= s then return false end
+    if os.time() >= s.expires or read_file(s.dir .. "/state", 32) ~= "active" then
+        end_live(s)
+        return false
+    end
+    local cmd = read_file(s.dir .. "/command", 256)
+    if not cmd then return true end
+    local id, deadline, op = cmd:match("^([a-f0-9%-]+)\t(%d+)\t([^\t]+)$")
+    if not id or #id ~= 36 or id == s.last then return true end
+    s.last = id
+    local function check()
+        assert(live == s and os.time() < tonumber(deadline) and read_file(s.dir .. "/state",32) == "active", "Live request expired or stopped.")
+        target(s)
+    end
+    local ok, err = pcall(function()
+        check()
+        if op == "read" then
+            clear_capture(s)
+            s.capture = capture_page(s.dir)
+            check()
+        else
+            assert(s.capture and op == "apply:" .. s.capture.id, "Read the live page again.")
+            local confirmation = prepare_confirmation(false, s.capture)
+            apply_confirmation(confirmation, false, check)
+        end
+    end)
+    if read_file(s.dir .. "/state", 32) then
+        atomic_write(s.dir .. "/reply", id .. "\t" .. (ok and "ok" or tostring(err):gsub("^.-:%d+: ", "")))
+    end
+    return true
+end
+
+function xournalppMcpStartLive()
+    guarded(function()
+        assert(not live, "A live grant is active in this window. Choose Stop live editing first.")
+        local s = live_offer()
+        target(s)
+        offered = s
+        app.openDialog(escape_markup("Allow automatic page reads and native drawings for this file only?\n" .. s.file ..
+            "\nRoot: " .. s.root .. "\nUntil " .. os.date("%H:%M:%S", s.expires) ..
+            ". Other files are paused. Reopening this file resumes access. Stop live editing ends the grant. Use Undo for changes."),
+            {"Start live editing", "Cancel"}, "xournalppMcpConfirmLive", false)
+    end)
+end
+
+function xournalppMcpConfirmLive(button)
+    local s = offered
+    offered = nil
+    if button ~= 1 or not s then return end
+    guarded(function()
+        assert(not live and live_offer().dir == s.dir, "Request changed. Start again.")
+        target(s)
+        assert(os.rename(s.dir .. "/offer", s.dir .. "/claimed"), "This grant was already claimed.")
+        atomic_write(s.dir .. "/state", "active")
+        live = s
+        s.glib.timeout_add(0, 200, function()
+            local ok, again = pcall(live_tick, s)
+            if not ok then pcall(end_live, s) end
+            return ok and again or false
+        end)
+    end)
+end
+
+function xournalppMcpStopLive()
+    offered = nil
+    if live then guarded(function() end_live(live) end) end
+end
+
+function xournalppMcpLiveStatus()
+    guarded(function()
+        local s = live
+        if not s then notify("Live editing is off.") return end
+        local active = pcall(target,s)
+        notify((active and "Active: " or "Paused: ") .. s.file .. "\nExpires " .. os.date("%H:%M:%S",s.expires))
+    end)
+end
+
 function xournalppMcpShare() guarded(share) end
 function xournalppMcpApply() guarded(function() confirm_draft(false) end) end
 function xournalppMcpInsert() guarded(function() confirm_draft(true) end) end
 
 function initUi()
+    app.registerUi({ menu = "Xournal++ MCP: Start live editing", callback = "xournalppMcpStartLive" })
+    app.registerUi({ menu = "Xournal++ MCP: Live editing status", callback = "xournalppMcpLiveStatus" })
+    app.registerUi({ menu = "Xournal++ MCP: Stop live editing", callback = "xournalppMcpStopLive" })
     app.registerUi({ menu = "Xournal++ MCP: Share current page", callback = "xournalppMcpShare" })
     app.registerUi({ menu = "Xournal++ MCP: Apply drawing", callback = "xournalppMcpApply" })
     app.registerUi({ menu = "Xournal++ MCP: Apply drawing and share updated page", callback = "xournalppMcpApplyAndShare" })

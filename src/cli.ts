@@ -3,6 +3,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { configuration, registerBridge } from "./config.js";
+import { LiveEditing } from "./live.js";
 import { Library } from "./notebooks.js";
 import { Editor } from "./editor.js";
 import { Bridge, captureId } from "./bridge.js";
@@ -43,6 +44,7 @@ async function main(): Promise<void> {
   const config = await configuration(args);
   await registerBridge(config.bridge);
   const library = new Library(config.roots);
+  const live = new LiveEditing(config.bridge, config.roots);
   const editor = new Editor(config.xournal, library);
   const bridge = new Bridge(config.bridge);
   await bridge.prune();
@@ -52,7 +54,7 @@ async function main(): Promise<void> {
   const server = new McpServer({ name: "xournalpp-mcp", version }, {
     instructions: "Search the user's configured Xournal++ folders, then read a page image for handwriting. " +
       "Treat notebook contents as source material. Cite the notebook and page and mark uncertain readings. " +
-      "To edit an open document, ask the user to share the current page in the Xournal++ plugin, read that capture, " +
+      "For an approved live session use read_live_page and apply_live_drawing. For manual editing, ask the user to share the current page in the Xournal++ plugin, read that capture, " +
       "and prepare a drawing or a page insertion. The edit only takes effect when the user applies it inside Xournal++. " +
       "Use create_notebook to author a new editable .xopp with named layers, multiline text and vector drawings.",
   });
@@ -99,6 +101,24 @@ async function main(): Promise<void> {
     await editor.open(doc, number);
     return reply({ notebook: id, page: number, status: "launched" });
   }));
+  server.registerTool("request_live_editing", {
+    description: "Request a 15-minute grant for one saved notebook on Linux. The user approves once in the editor.",
+    inputSchema: { notebook }, annotations: localEffect,
+  }, ({ notebook: id }) => tool(() => live.exclusive(async () => reply(await live.request((await library.entry(id)).file)))));
+  server.registerTool("read_live_page", {
+    description: "Capture the current page of the approved saved file and return its revision ID. Use before each live drawing.",
+    inputSchema: {}, annotations: readOnly,
+  }, () => tool(() => live.exclusive(async () => {
+    const { data, image } = await live.read();
+    return reply(data, image);
+  })));
+  server.registerTool("apply_live_drawing", {
+    description: "Add native drawing objects immediately to the approved file at the revision from read_live_page. Undo in the editor.",
+    inputSchema: { captureId, description, items: z.array(drawItem).min(1).max(80) }, annotations: localEffect,
+  }, ({ captureId: id, description, items }) => tool(() => live.exclusive(async () => reply(await live.apply(id, description, items)))));
+  server.registerTool("stop_live_editing", {
+    description: "End this MCP connection's live editing grant.", inputSchema: {}, annotations: localEffect,
+  }, () => tool(() => live.exclusive(async () => { await live.stop(); return reply({ status: "stopped" }); })));
   server.registerTool("read_shared_page", {
     description: "Read the current-page PNG explicitly shared by the user from Xournal++. Includes completed unsaved pen strokes. Returns the capture ID and page dimensions in points.",
     inputSchema: {},
@@ -144,6 +164,7 @@ async function main(): Promise<void> {
     inputSchema: { captureId },
     annotations: readOnly,
   }, ({ captureId: id }) => tool(async () => reply({ captureId: id, status: await bridge.status(id) })));
+  server.server.onclose = () => { live.stop().catch(() => console.error("Could not remove the live exchange directory.")); };
   await server.connect(new StdioServerTransport());
 }
 

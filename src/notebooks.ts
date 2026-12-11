@@ -94,7 +94,7 @@ export async function decodeNotebook(file: string, reference: string): Promise<N
 export class Library {
   constructor(readonly roots: string[]) {}
 
-  private async entry(reference: string): Promise<Entry> {
+  async entry(reference: string): Promise<Entry> {
     const parsed = /^(\d+):(.+)$/.exec(reference);
     const root = parsed ? this.roots[Number(parsed[1]) - 1] : undefined;
     const name = parsed?.[2];
