@@ -1,6 +1,6 @@
 # Connecting a browser chat to one open notebook
 
-A browser chat needs a route from the provider to Xournal++. Entering a laptop’s loopback URL in a cloud connector cannot establish that route. The v0.5.0 installer options are a local MCP client or the [manual browser handoff](../README.md#use-a-browser-chat-manually). The source tree also has a Linux experiment that tests the editor side of a direct connection.
+A browser chat needs a route from the provider to Xournal++. Entering a laptop’s loopback URL in a cloud connector cannot establish that route. The v0.6.0 installer options are a local MCP client or the [manual browser handoff](../README.md#use-a-browser-chat-manually). The source tree also has a Linux experiment that tests the editor side of a direct connection.
 
 ## Browser availability
 

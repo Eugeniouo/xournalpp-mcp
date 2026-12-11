@@ -1,7 +1,7 @@
 # Xournal++ MCP
 
 [![CI](https://github.com/Eugeniouo/xournalpp-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/Eugeniouo/xournalpp-mcp/actions/workflows/ci.yml)
-[![Windows pilot](https://img.shields.io/github/v/release/Eugeniouo/xournalpp-mcp?include_prereleases&label=pilot)](https://github.com/Eugeniouo/xournalpp-mcp/releases)
+[![Prerelease](https://img.shields.io/github/v/release/Eugeniouo/xournalpp-mcp?include_prereleases&label=prerelease)](https://github.com/Eugeniouo/xournalpp-mcp/releases)
 [![MIT](https://img.shields.io/badge/license-MIT-163c68)](LICENSE)
 
 An open-source Model Context Protocol (MCP) server for [Xournal++](https://github.com/xournalpp/xournalpp), the handwritten note-taking and PDF annotation app. Create editable `.xopp` notebooks, read handwritten pages, and add native pen strokes, text, diagrams, or full pages from an AI chat. Designed for local MCP clients such as Codex and Claude Desktop. Use the Windows x64 package or the [Linux x64 archive](#install-on-linux).
@@ -12,7 +12,7 @@ Unlike a generated screenshot, native notes remain editable in Xournal++: select
 
 ## Release downloads
 
-Published installers are listed on [GitHub Releases](https://github.com/Eugeniouo/xournalpp-mcp/releases). Download the Windows ZIP, MCPB or Linux archive from the [v0.5.0 release assets](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.5.0#assets). The [v0.4.0 downloads](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.4.0) remain available.
+Published installers are listed on [GitHub Releases](https://github.com/Eugeniouo/xournalpp-mcp/releases). Download the Windows ZIP, MCPB or Linux archive from the [v0.6.0 prerelease assets](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.6.0#assets). The [v0.5.0 downloads](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.5.0) and [v0.4.0 downloads](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.4.0) remain available.
 
 ## Editable example
 
@@ -26,17 +26,17 @@ The page has 1,230 native pen strokes across five named layers. The lettering tr
 
 ## Install on Windows
 
-Install [Xournal++ 1.3.8 for Windows x64](https://xournalpp.github.io/installation/windows/) using the EXE installer. The server runs locally over STDIO, so use a desktop client on the same PC.
+Choose [Xournal++ 1.3.8 for Windows x64](https://xournalpp.github.io/installation/windows/). For local live editing, use the official AMD64 portable editor. For standard notebook tools and manual editing, the EXE installer is also available. The server runs locally over STDIO, so use a desktop client on the same PC.
 
-The v0.5.0 Windows ZIP and MCPB support editor-confirmed drawings and full-page insertion. Install the matching Lua plugin from the ZIP. If the helper reports a conflict, review the existing plugin and move its directory aside before installing. Restart Xournal++ and share the destination page.
+The v0.6.0 Windows ZIP and MCPB support local live editing of saved notebooks with the official Xournal++ 1.3.8 AMD64 portable editor, as well as editor-confirmed drawings and full-page insertion. Install the matching Lua plugin from the ZIP. If the helper reports a conflict, review the existing plugin and move its directory aside before installing. Restart Xournal++ and follow [Live editing on Windows](#live-editing-on-windows).
 
 ### Codex in the ChatGPT desktop app
 
-Install [Node.js 22.13 or newer](https://nodejs.org/en/download). Download `xournalpp-mcp-0.5.0-win-x64.zip` from the [release downloads](#release-downloads) and extract it to a folder you can keep.
+Install [Node.js 22.13 or newer](https://nodejs.org/en/download). Download `xournalpp-mcp-0.6.0-win-x64.zip` from the [release downloads](#release-downloads) and extract it to a folder you can keep.
 
 **Ask Codex to set it up.** Use this prompt in a local Windows Codex session with terminal access and permission to install files and update MCP settings.
 
-> Set up Xournal++ MCP on this Windows PC using this README. Use the v0.5.0 Windows ZIP and its examples folder. Check for Xournal++ and Node.js, register the server, and verify that Codex can list its tools. Tell me which app steps are left.
+> Set up Xournal++ MCP on this Windows PC using this README. Use the v0.6.0 Windows ZIP and its examples folder. Check for Xournal++ and Node.js, register the server, and verify that Codex can list its tools. Tell me which app steps are left.
 
 If you want to edit open pages, also ask Codex to copy the Lua plugin. Enable it in Xournal++ and restart the editor.
 
@@ -50,7 +50,7 @@ codex mcp add xournalpp -- (Get-Command node.exe).Source $server --root $noteboo
 codex mcp get xournalpp
 ```
 
-If you installed Xournal++ elsewhere, set `$editor` to the wrapper in its `bin` folder. To use your own notebooks, give `--root` the absolute path to an existing folder. Repeat `--root` for each additional folder you want the assistant to access.
+If you installed Xournal++ elsewhere, set `$editor` to the wrapper in its `bin` folder. To use your own notebooks, give `--root` the absolute path to an existing folder. Repeat `--root` for additional folders in notebook-only or manual mode. Live editing requires exactly one configured root.
 
 You can also configure the server in **Settings → MCP servers → Add server**. Name it `xournalpp`, choose **STDIO** and set the command to the path shown by `(Get-Command node.exe).Source`. Enter the absolute path to `dist\cli.js`, `--root`, your notebook folder, `--xournal`, and the full path to `xournalpp-wrapper.exe` as five separate arguments in that order. Save and select **Restart**. If you used the CLI, restart the desktop app to load the shared configuration. [Codex MCP guide](https://learn.chatgpt.com/docs/extend/mcp?surface=app#connect-codex-to-an-mcp-server)
 
@@ -68,13 +68,13 @@ You can also configure the server in **Settings → MCP servers → Add server**
    ```
 
 3. Review the workspace trust prompt and choose only the generated project folder. Keep default tool approval. In Gemini, type `/mcp` and look for `xournalpp` and its tools. From PowerShell in the same folder, `gemini mcp list` checks connectivity. **Disabled** can mean the project is untrusted. For **Disconnected**, verify the paths in `.gemini/settings.json` and that the ZIP is fully extracted. [Gemini MCP configuration](https://geminicli.com/docs/tools/mcp-server/)
-4. In an authenticated session, ask “Use Xournal++ to read page 1 of my notebook” (give its filename, e.g. `circuits.xopp` for the bundled examples) and then “Create Gemini practice.xopp with an editable text layer in my selected folder.” Review each requested action and choose one-time approval when prompted. Open the new file in Xournal++ to check its text. For live edits, follow [Edit open pages](#edit-open-pages), review the preview, confirm in the editor and try Undo.
+4. In an authenticated session, ask “Use Xournal++ to read page 1 of my notebook” (give its filename, e.g. `circuits.xopp` for the bundled examples) and then “Create Gemini practice.xopp with an editable text layer in my selected folder.” Review each requested action and choose one-time approval when prompted. Open the new file in Xournal++ to check its text. For local live edits, follow [Live editing on Windows](#live-editing-on-windows) and try Undo. To preview and confirm individual edits, use [Edit open pages](#edit-open-pages).
 
 The helper registers exactly one notebook root. An explicit folder replaces the bundled examples. Run it again from the extracted folder to check the same setup. It stops if the project settings differ. To disconnect, close the session and remove the generated project settings. This setup uses local STDIO. Browser integration is a separate project.
 
 ### Claude Desktop
 
-Download `xournalpp-mcp-0.5.0-win-x64.mcpb` from the [release downloads](#release-downloads). In **Settings → Desktop app**, select **Manage** next to **Extensions**, then choose **Advanced settings → Install Extension** and select the `.mcpb`. When prompted, choose your notebook folder and `xournalpp-wrapper.exe` from the Xournal++ `bin` folder. Desktop extensions can use Claude Desktop's built-in Node.js runtime. For a sample notebook or to install or update the editor plugin, extract the matching v0.5.0 Windows ZIP as well. [Claude Desktop extension guide](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop)
+Download `xournalpp-mcp-0.6.0-win-x64.mcpb` from the [release downloads](#release-downloads). In **Settings → Desktop app**, select **Manage** next to **Extensions**, then choose **Advanced settings → Install Extension** and select the `.mcpb`. When prompted, choose your notebook folder and `xournalpp-wrapper.exe` from the Xournal++ `bin` folder. Desktop extensions can use Claude Desktop's built-in Node.js runtime. For a sample notebook or to install or update the editor plugin, extract the matching v0.6.0 Windows ZIP as well. [Claude Desktop extension guide](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop)
 
 For manual setup with `claude_desktop_config.json`, extract the Windows ZIP, use the full path to your Node.js 22.13+ executable as `command`, and use the same five `args` as in the Codex setup. Restart Claude Desktop after editing the file.
 
@@ -85,6 +85,10 @@ In Codex, type `/mcp` to check the connection. In Claude Desktop, open **+ → C
 ### Edit open pages
 
 Install the Lua plugin if you want to share an open page or apply edits in Xournal++. In PowerShell, run `.\install-plugin.ps1` from the extracted ZIP folder. You can also copy `plugin\XournalppMcp` into `%LOCALAPPDATA%\xournalpp\plugins`. In Xournal++, open **Plugin → Plugin Manager**, enable **XournalppMcp**, and restart the editor. [Xournal++ plugin guide](https://xournalpp.github.io/guide/plugins/plugins/#plugin-manager)
+
+### Live editing on Windows
+
+Use the official Xournal++ 1.3.8 AMD64 portable editor (with its bundled LuaGObject runtime). Install the plugin from the matching v0.6.0 ZIP with `.\install-plugin.ps1`. Register one existing notebook root and point the client at the portable editor's `xournalpp-wrapper.exe`. Open a saved notebook by its canonical drive-letter path. Request live editing in the client, then approve the displayed file, root and linked PDF path if present in **Plugin → Xournal++ MCP: Start live editing**. The local session stays active until Stop or client disconnection. See [Using a live session](#using-a-live-session) and [bridge path requirements](docs/editor-session.md#windows-setup).
 
 ### Optional build from source
 
@@ -172,32 +176,30 @@ Start the MCP server before sharing. It initializes `${XDG_STATE_HOME:-$HOME/.lo
 
 Open a saved scratch copy of `circuits.xopp`. Choose **Plugin → Xournal++ MCP: Share current page**, request a preview of a text label, then choose **Apply drawing** and confirm the page and layer. Use **Edit → Undo** to remove the label. Each capture accepts one draft. Choose **Share updated page** in the success dialog to continue drawing on the same page. Ask the assistant to read the updated shared page before preparing the next edit. **Done** finishes without sharing again. After Undo, share again for a preview of the reverted page. For an untitled page, save the notebook, share again and prepare a fresh draft before applying.
 
-### Live editing on Windows from this source revision
-
-Build the Windows ZIP from this revision and install its plugin with `.\install-plugin.ps1`. Use the official Xournal++ 1.3.8 AMD64 portable editor, register one notebook root and open the saved notebook by its full drive-letter path. Request live editing in the client, then approve the displayed file and root in **Plugin → Xournal++ MCP: Start live editing**. The session supports **Undo** and **Stop live editing**. The v0.5.0 release predates Windows live editing. [Bridge path requirements and test scope](docs/editor-session.md#windows-setup-in-this-source-revision)
-
 ### Live editing on Linux
 
-The v0.5.0 Linux archive can use the official Xournal++ Flatpak, which includes LuaGObject for its own Lua runtime. With Flathub configured, run the following from the extracted Linux archive, using one existing notebook directory:
+The v0.6.0 Linux archive can use the official Xournal++ Flatpak, which includes LuaGObject for its own Lua runtime. With Flathub configured, run the following from the extracted Linux archive, using one existing notebook directory:
 
 ```bash
 flatpak install --user flathub com.github.xournalpp.xournalpp
 ./install.sh --flatpak --client claude --root "$HOME/Notes"
 ```
 
-Use `--client codex` for Codex. Run the printed registration in your client project, then restart the editor and open a saved notebook from that directory in the **Flatpak**. Ask the client to start live editing the file. Choose **Plugin → Xournal++ MCP: Start live editing** and approve the displayed file and root. The plugin starts enabled on a fresh install. If you previously disabled it, enable it in Plugin Manager. Choose a notebook directory visible at the same path on the host and in the editor, such as `$HOME/Notes`. The installer checks directory identity and uses the Flatpak desktop profile. With an existing registration, preserve your chosen root and use the printed bridge, renderer and temporary directory. [Official Flatpak installation](https://xournalpp.github.io/installation/linux/) · [Flathub package manifest](https://github.com/flathub/com.github.xournalpp.xournalpp/blob/8b53b53f33d42e074bed5965b68de13cfb543ff3/com.github.xournalpp.xournalpp.yaml)
+Use `--client codex` for Codex. Run the printed registration in your client project, then restart the editor and open a saved notebook from that directory in the **Flatpak**. Ask the client to start live editing the file. Choose **Plugin → Xournal++ MCP: Start live editing** and approve the displayed file, root and linked PDF path if present. The plugin starts enabled on a fresh install. If you previously disabled it, enable it in Plugin Manager. Choose a notebook directory visible at the same path on the host and in the editor, such as `$HOME/Notes`. The installer checks directory identity and uses the Flatpak desktop profile. With an existing registration, preserve your chosen root and use the printed bridge, renderer and temporary directory. [Official Flatpak installation](https://xournalpp.github.io/installation/linux/) · [Flathub package manifest](https://github.com/flathub/com.github.xournalpp.xournalpp/blob/8b53b53f33d42e074bed5965b68de13cfb543ff3/com.github.xournalpp.xournalpp.yaml)
 
 For a native editor with LuaGObject already installed for its Lua ABI, use the existing `--plugin` installer. **Live editing status** in the plugin checks the binding inside the editor process.
 
-Until you stop live editing or the client disconnects, the client can read the current page and add native drawings to that file in the approving window. For example, ask “Label the junction,” then “Add an arrow beside that label.” Each edit uses a fresh page capture. Use **Edit → Undo**, **Live editing status** or **Stop live editing** in the editor. Opening B pauses access; returning to the approved path A resumes it while the connection remains active. Starting a new MCP connection requires fresh approval. Linked PDF pages can be annotated in the same live grant when a regular PDF file inside the chosen root is displayed and approved. Untitled files, unverifiable PDF or image backgrounds, and page insertion use the manual workflow. [Runtime requirements and verification](docs/editor-session.md)
+### Using a live session
+
+On Windows x64 or Linux, until you stop live editing or the client disconnects, the local stdio client can read the current page and add native drawings to that file in the approving window. For example, ask “Label the junction,” then “Add an arrow beside that label.” Each edit uses a fresh page capture. Use **Edit → Undo**, **Live editing status** or **Stop live editing** in the editor. Opening B pauses access; returning to the approved path A resumes it while the connection remains active. Starting a new MCP connection requires fresh approval. Saving remains a separate editor action. Linked PDF pages can be annotated in the same live grant when a regular PDF file inside the chosen root is displayed and approved. Unverifiable PDF or image backgrounds and full-page insertion use the manual workflow. For an untitled notebook, save it first and share a fresh capture before applying an edit. [Runtime requirements and verification](docs/editor-session.md)
 
 Without LuaGObject, **Apply drawing and share updated page** combines acceptance and the next capture in one editor action. **Stop sharing** revokes that manual capture.
 
 ## Use a browser chat manually
 
-For direct connections, see the [browser account requirements and source-only Linux/X11 experiment](docs/browser-connectors.md). The v0.5.0 installers provide the manual browser workflow below.
+For direct connections, see the [browser account requirements and source-only Linux/X11 experiment](docs/browser-connectors.md). The v0.6.0 installers provide the manual browser workflow below.
 
-The v0.5.0 Windows ZIP and Linux archive include a local handoff helper for chats that accept images. Install and enable the XournalppMcp plugin (Linux: `./install.sh --plugin`; Windows: `.\install-plugin.ps1`), then restart Xournal++. From the folder containing `dist` (the installed version directory on Linux, the extracted ZIP on Windows), run:
+The v0.6.0 Windows ZIP and Linux archive include a local handoff helper for chats that accept images. Install and enable the XournalppMcp plugin (Linux: `./install.sh --plugin`; Windows: `.\install-plugin.ps1`), then restart Xournal++. From the folder containing `dist` (the installed version directory on Linux, the extracted ZIP on Windows), run:
 
 1. Run `node dist/handoff.js init` once. Open a saved notebook, select the page and choose **Plugin → Xournal++ MCP: Share current page**.
 2. Run `node dist/handoff.js export "scratch"`, replacing `scratch` with an existing private folder. Open the capture folder printed by the command. Review **page.png**, manually attach that image to your chosen chat, and paste **prompt.txt** together with your question.
@@ -212,7 +214,8 @@ Only native text labels and straight pen strokes are accepted (up to 32 items, 3
 | --- | --- |
 | Create a notebook | `create_notebook` saves a new `.xopp` with editable text, strokes, filled polygons and named layers. It reports a conflict if a different file already uses the name. |
 | Find and read notes | Search filenames or typed note text. Read page images to interpret handwriting and PDF backgrounds. |
-| Edit an open page | Choose **Plugin → Xournal++ MCP: Share current page**. Ask the assistant for a drawing, then choose **Apply drawing** in Xournal++ to confirm the named page and layer. Use the editor's Undo to remove the inserted batches. |
+| Live edit a saved page | Approve one saved notebook in a local stdio session, then use `read_live_page` and `apply_live_drawing` for native annotations without separate editor confirmation. Use Stop and Undo in the editor. |
+| Manually edit an open page | Choose **Plugin → Xournal++ MCP: Share current page**. Ask the assistant for a drawing, then choose **Apply drawing** in Xournal++ to confirm the named page and layer. Use the editor's Undo to remove the inserted batches. |
 | Insert a full page | Share a page in the target notebook. Ask for a new page or import a vector example with `prepare_insert_page`. Review the PNG, then choose **Plugin → Xournal++ MCP: Insert prepared page** and confirm. The page goes immediately after the shared page. |
 
 Try asking “Insert page 1 of `energy.xopp` after the page I shared.” The source notebook must be inside a configured root. Preparing a preview also works with an untitled notebook. To apply it, save the notebook, share it again, and request the draft for the new capture.
@@ -225,14 +228,14 @@ The pilot reads standard gzip `.xopp` files. The assistant receives the pages it
 
 | Surface | Verification |
 | --- | --- |
-| Xournal++ 1.3.8 on Windows x64 | Native page previews, capture of unsaved ink, editor-confirmed drawing, Undo and stale-page rejection. The Energy preview was exported by the editor. |
+| Xournal++ 1.3.8 on Windows x64 | Native previews, manual capture and drawing. The official portable editor on Windows Server 2025 x64 passed two-editor local stdio live editing, clean and hard disconnect, linked-PDF annotation, stale-page rejection, manual Save, Undo, Pause and Stop. Windows 11 live editing remains unverified. [Test scope](docs/editor-session.md#verification) |
 | Codex | Tool discovery verified through the local app server. |
 | Gemini CLI 0.73.0 | Local discovery verified on Linux and Windows x64, including the bundled v0.4.0 and v0.5.0 helpers with a Unicode vault path. An independent MCP SDK client created and read an editable notebook. Authenticated Gemini chat and its approval dialog remain unverified. |
 | Obsidian on Windows x64 | With Obsidian 1.15.1, the independent Xournalpp plugin 1.2.1 and the v0.3.0 ZIP, an open PDF embed refreshed after a confirmed page insertion and native Undo. [Synthetic vault setup and checks](test/obsidian-windows.md) |
 | Claude Desktop | The Windows MCPB manifest and the server extracted from the bundle are tested. Interactive verification remains open. |
 | Debian trixie, X11 | Xournal++ 1.3.8 (official x86_64 AppImage), Node 24.22.3. Both native rendering tests passed. Codex discovered the write tools. The GUI applied a text label to a shared public notebook. Its saved XML contained a native text element, and Undo removed it. |
 | Community Linux report | On Debian trixie, Openbox/X11, Xournal++ 1.3.5+dev (GTK4) and Node 20.19, cou645 (stemsee) reported 13/13 tests, reading handwriting with Claude Code and applying editable text. [Original report](https://github.com/xournalpp/xournalpp/discussions/7976#discussioncomment-20315163) |
-| Other environments | Server tests run in macOS and Ubuntu CI. CI verifies Flatpak live editing with Xournal++ 1.3.8 on X11 and on virtual Weston/Wayland. Physical Wayland desktops, tablet input and Snap live editing remain unverified. [Test scope](docs/editor-session.md#verification) |
+| Other environments | Server tests run in macOS and Ubuntu CI. CI verifies Flatpak live editing and linked-PDF annotation with Xournal++ 1.3.8 on X11 and virtual Weston/Wayland. macOS live editing, physical Wayland desktops, tablet input and Snap live editing remain unverified. [Test scope](docs/editor-session.md#verification) |
 
 See [verification notes](docs/verification.md) for the editor test and known redraw behavior.
 

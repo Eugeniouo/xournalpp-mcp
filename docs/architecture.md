@@ -1,6 +1,6 @@
 # Architecture
 
-The desktop client starts the MCP server over stdio. Xournal++ runs independently with the optional Lua plugin. In manual mode the user shares a page and confirms a drawing or page insertion in the editor. On Linux the user can also authorize live reads and native drawings for one saved file in one configured root until Stop or expiry. [Editor session details](editor-session.md)
+The desktop client starts the MCP server over stdio. Xournal++ runs independently with the optional Lua plugin. In manual mode the user shares a page and confirms a drawing or page insertion in the editor. On Linux and Windows x64, the user can authorize local stdio reads and native drawings for one saved file in one configured root until Stop or client disconnection. Linked PDF pages require the explicitly shown PDF within that root. [Editor session details](editor-session.md)
 
 | Component | Responsibility |
 | --- | --- |
@@ -35,7 +35,7 @@ MCP startup and `handoff init` recognize `protocol-v1` and `protocol-v2` only as
 
 The live editor records an outcome for each submitted capture. If its acknowledgement is lost but the recorded outcome is `applied`, the caller receives the applied result. A partial edit requires inspection in Xournal++ and Undo for unwanted changes. If the outcome is unknown, inspect the page and call `read_live_page` before preparing another edit. The server does not replay the submitted capture. Saving remains an explicit editor action.
 
-After a hard exit, a new Linux MCP process starts without the old approval. Startup prunes a private `live-<UUID>` directory only when its sole offer or claim identifies a saved notebook under its root, its grant expired or the stdio liveness deadline elapsed at least one minute ago, and every entry is a recognized regular exchange file. The extra minute lets an operation finishing at expiry publish its result. Ambiguous directories and unexpired grants are preserved, even if the editor appears to have exited. The shared `live-invite` contains only a token and can already belong to another connection. The next grant replaces it.
+After a hard exit, a new supported local MCP process starts without the old approval. Startup prunes a private `live-<UUID>` directory only when its sole offer or claim identifies a saved notebook under its root, its grant expired or the stdio liveness deadline elapsed at least one minute ago, and every entry is a recognized regular exchange file. The extra minute lets an operation finishing at expiry publish its result. Ambiguous directories and grants whose liveness or expiry deadline has not elapsed are preserved, even if the editor appears to have exited. The shared `live-invite` contains only a token and can already belong to another connection. The next grant replaces it.
 
 Stop and graceful disconnect first rename their own live directory to a unique `retired-live-<UUID>-<suffix>` sibling. This immediately withdraws the path used by the editor. The server removes recognized regular exchange files and leaves any unexpected entries in the retired directory. Startup can finish an interrupted removal there under the same expiry and content checks.
 
