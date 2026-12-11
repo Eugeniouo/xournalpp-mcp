@@ -309,7 +309,7 @@ local function unchanged(capture)
     return ok and image == capture.image
 end
 
-local function confirm_draft(insert)
+local function prepare_confirmation(insert)
     local capture = current_capture
     assert(capture and is_current(capture), "Share the current page again before applying a draft.")
     assert(capture.state.path ~= "", "This draft was prepared for an untitled page. After Save As, share the saved page and request a fresh draft.")
@@ -333,7 +333,12 @@ local function confirm_draft(insert)
             ", layer " .. capture.state.layer .. "?\n\n" .. edit.description ..
             "\n" .. #edit.strokes .. " stroke(s), " .. #edit.texts .. " text label(s)."
     end
-    pending_confirmation = { capture = capture, edit = edit, insert = insert }
+    return { capture = capture, edit = edit, insert = insert }, message
+end
+
+local function confirm_draft(insert)
+    local confirmation, message = prepare_confirmation(insert)
+    pending_confirmation = confirmation
     app.openDialog(escape_markup(message), { insert and "Insert" or "Apply", "Cancel" }, "xournalppMcpConfirm", false)
 end
 
@@ -374,42 +379,53 @@ local function insert_page(capture, page)
     app.refreshPage()
 end
 
+local function apply_confirmation(confirmation, share_after)
+    local capture = confirmation.capture
+    local edit = confirmation.edit
+    local status = capture.base .. ".status"
+    assert(capture == current_capture and is_current(capture), "Share the current page again before applying.")
+    local outcome = capture.base .. ".outcome"
+    assert(not read_file(status, 256) and not read_file(outcome, 256), "This draft was already handled.")
+    if not unchanged(capture) then
+        atomic_write(outcome, "rejected\n")
+        error("Could not verify the shared page or layer. Share the page again and request a fresh draft.")
+    end
+    atomic_write(status, "applying\n")
+    local ok = pcall(function()
+        if confirmation.insert then
+            insert_page(capture, edit)
+        else
+            add_batch("strokes", edit.strokes, "grouped")
+            add_batch("texts", edit.texts, "grouped")
+            app.refreshPage()
+        end
+    end)
+    atomic_write(outcome, ok and "applied\n" or "partial\n")
+    if not ok then
+        error("Xournal++ interrupted the edit. Inspect the page and use Undo for any changes before sharing again.")
+    end
+    if confirmation.insert then
+        notify("Page inserted. Xournal++ records page and layer changes as separate Undo steps.")
+    elseif share_after then
+        share(capture)
+    else
+        pending_reshare = capture
+        app.openDialog("Drawing applied. Share the updated page for another edit? You can use Edit → Undo.",
+            { "Done", "Share updated page" }, "xournalppMcpReshare", false)
+    end
+end
+
 function xournalppMcpConfirm(button)
     local confirmation = pending_confirmation
     pending_confirmation = nil
-    if button ~= 1 or not confirmation then return end
+    if button == 1 and confirmation then guarded(function() apply_confirmation(confirmation, false) end) end
+end
+
+function xournalppMcpApplyAndShare()
     guarded(function()
-        local capture = confirmation.capture
-        local edit = confirmation.edit
-        local status = capture.base .. ".status"
-        assert(capture == current_capture and is_current(capture), "Share the current page again before applying.")
-        local outcome = capture.base .. ".outcome"
-        assert(not read_file(status, 256) and not read_file(outcome, 256), "This draft was already handled.")
-        if not unchanged(capture) then
-            atomic_write(outcome, "rejected\n")
-            error("Could not verify the shared page or layer. Share the page again and request a fresh draft.")
-        end
-        atomic_write(status, "applying\n")
-        local ok = pcall(function()
-            if confirmation.insert then
-                insert_page(capture, edit)
-            else
-                add_batch("strokes", edit.strokes, "grouped")
-                add_batch("texts", edit.texts, "grouped")
-                app.refreshPage()
-            end
-        end)
-        atomic_write(outcome, ok and "applied\n" or "partial\n")
-        if not ok then
-            error("Xournal++ interrupted the edit. Inspect the page and use Undo for any changes before sharing again.")
-        end
-        if confirmation.insert then
-            notify("Page inserted. Xournal++ records page and layer changes as separate Undo steps.")
-        else
-            pending_reshare = capture
-            app.openDialog("Drawing applied. Share the updated page for another edit? You can use Edit → Undo.",
-                { "Done", "Share updated page" }, "xournalppMcpReshare", false)
-        end
+        pending_confirmation = nil
+        local confirmation = prepare_confirmation(false)
+        apply_confirmation(confirmation, true)
     end)
 end
 
@@ -421,6 +437,18 @@ function xournalppMcpReshare(button)
     end
 end
 
+function xournalppMcpStopSharing()
+    guarded(function()
+        local capture = current_capture
+        if not capture then return end
+        -- Revocation is local to this window. Never replace the shared journal:
+        -- another editor may already have published a different capture.
+        assert(os.remove(capture.base .. ".capture"), "Could not revoke the shared capture.")
+        current_capture, pending_confirmation, pending_reshare = nil, nil, nil
+        assert(os.remove(capture.base .. ".png"), "Sharing stopped, but the cached PNG could not be removed.")
+    end)
+end
+
 function xournalppMcpShare() guarded(share) end
 function xournalppMcpApply() guarded(function() confirm_draft(false) end) end
 function xournalppMcpInsert() guarded(function() confirm_draft(true) end) end
@@ -428,5 +456,7 @@ function xournalppMcpInsert() guarded(function() confirm_draft(true) end) end
 function initUi()
     app.registerUi({ menu = "Xournal++ MCP: Share current page", callback = "xournalppMcpShare" })
     app.registerUi({ menu = "Xournal++ MCP: Apply drawing", callback = "xournalppMcpApply" })
+    app.registerUi({ menu = "Xournal++ MCP: Apply drawing and share updated page", callback = "xournalppMcpApplyAndShare" })
+    app.registerUi({ menu = "Xournal++ MCP: Stop sharing", callback = "xournalppMcpStopSharing" })
     app.registerUi({ menu = "Xournal++ MCP: Insert prepared page", callback = "xournalppMcpInsert" })
 end

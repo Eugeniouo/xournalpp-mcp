@@ -117,7 +117,7 @@ async function main(): Promise<void> {
     const status = await bridge.status(id);
     return reply({ ...data, status, strokes, labels,
       next: status !== "pending" ? undefined : data.saved
-        ? "In Xournal++ select Plugin → Xournal++ MCP: Apply drawing."
+        ? "Review the preview. For another edit, select Plugin → Xournal++ MCP: Apply drawing and share updated page if available. Otherwise select Apply drawing."
         : "Save the notebook in Xournal++, share the page again and prepare a new draft before applying." }, rendition);
   }));
   server.registerTool("prepare_insert_page", {

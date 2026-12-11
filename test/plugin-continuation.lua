@@ -72,3 +72,33 @@ draft()
 path = "/another/Saved.xopp"
 xournalppMcpConfirm(1)
 assert(read(latest() .. ".outcome") == "rejected\n" and pixels == "student changed page")
+
+local function stage()
+    write(directory .. "/" .. latest() .. ".draft", "1\t" .. latest() .. "\t41\ntext\t000000\t12\t10\t10\t41\n")
+end
+xournalppMcpShare()
+for i = 1, 2 do
+    local before = latest()
+    stage()
+    message = ""
+    xournalppMcpApplyAndShare()
+    assert(message == "" and latest() ~= before and read(before .. ".outcome") == "applied\n")
+end
+local pixels_after = pixels
+stage()
+page.currentLayer = 2
+xournalppMcpApplyAndShare()
+assert(pixels == pixels_after and read(latest() .. ".outcome") == "rejected\n")
+page.currentLayer = 1
+xournalppMcpShare()
+draft()
+local mine = latest()
+-- Another window published its own capture after this window opened the dialog.
+local other = "aaaaaaaa-1111-4444-8888-000000000000"
+write(directory .. "/snapshot.ready", other .. "\n")
+write(directory .. "/" .. other .. ".capture", "other window")
+xournalppMcpStopSharing()
+xournalppMcpConfirm(1)
+assert(not io.open(directory .. "/" .. mine .. ".capture", "rb"))
+assert(not io.open(directory .. "/" .. mine .. ".png", "rb"))
+assert(pixels == pixels_after and latest() == other and read(other .. ".capture") == "other window")

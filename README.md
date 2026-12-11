@@ -168,6 +168,8 @@ Start the MCP server before sharing. It initializes `${XDG_STATE_HOME:-$HOME/.lo
 
 Open a saved scratch copy of `circuits.xopp`. Choose **Plugin → Xournal++ MCP: Share current page**, request a preview of a text label, then choose **Apply drawing** and confirm the page and layer. Use **Edit → Undo** to remove the label. Each capture accepts one draft. With the v0.4.0 plugin, choose **Share updated page** in the success dialog to continue drawing on the same page. Ask the assistant to read the updated shared page before preparing the next edit. **Done** finishes without sharing again. After Undo, share again for a preview of the reverted page. For an untitled page, save the notebook, share again and prepare a fresh draft before applying.
 
+With the development plugin, review the MCP preview and choose **Plugin → Xournal++ MCP: Apply drawing and share updated page**. This single editor action applies the drawing and captures the result for the next request. Choose **Stop sharing** to revoke this window’s last capture and discard its pending editor confirmation. The normal **Apply drawing** review dialog remains available. [Why continuous editing needs an editor API change](docs/editor-session.md)
+
 ## Use a browser chat manually
 
 The v0.4.0 Windows ZIP and Linux archive include a local handoff helper for chats that accept images. Install and enable the XournalppMcp plugin (Linux: `./install.sh --plugin`; Windows: `.\install-plugin.ps1`), then restart Xournal++. From the folder containing `dist` (the installed version directory on Linux, the extracted ZIP on Windows), run:
