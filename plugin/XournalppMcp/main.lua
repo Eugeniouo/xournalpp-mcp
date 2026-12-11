@@ -492,24 +492,38 @@ local function live_message(s, name, value)
     assert(src:move(dest, {"OVERWRITE", "NO_FALLBACK_FOR_MOVE"}, nil, nil), "Could not publish live message.")
 end
 
+local function client_alive(s)
+    if s.expires then return os.time() < s.expires end
+    local deadline = tonumber(read_file(s.dir .. "/heartbeat", 11))
+    local now = os.time()
+    if deadline and now < deadline and deadline <= now + 15 then
+        s.aliveUntil = deadline
+    end
+    -- A Windows atomic replacement may briefly contend with a reader. A
+    -- previously observed heartbeat is valid only until its own deadline.
+    return s.aliveUntil and now < s.aliveUntil and s.aliveUntil <= now + 15
+end
+
 local function live_offer()
     local token = read_file(bridge_path() .. "/live-invite", 36)
     assert(token and #token == 36 and token:match("^[a-f0-9%-]+$"), "Ask your local MCP client to request live editing for this notebook first.")
     local dir = bridge_path() .. "/live-" .. token
     local offer = read_file(dir .. "/offer", 8192) or ""
-    local expires, root, file = offer:match("^(%d+)\n([^\n]+)\n([^\n]+)$")
-    expires = tonumber(expires)
-    assert(expires and os.time() < expires and expires <= os.time()+900, "Request a fresh 15-minute live grant.")
+    local mode, root, file = offer:match("^([^\n]+)\n([^\n]+)\n([^\n]+)$")
+    local expires = tonumber(mode)
+    assert(mode == "on" or (expires and os.time() < expires and expires <= os.time()+900), "Request a fresh live grant.")
     local sep = windows and "\\" or "/"
     assert(windows and root:match("^%a:\\") or not windows and root:sub(1,1) == "/", "Invalid grant root.")
     local prefix = root:sub(-1) == sep and root or root .. sep
     assert(file:sub(1,#prefix) == prefix and #file > #prefix, "File outside configured root.")
     local glib = assert(live_glib(), runtime_hint())
-    return { dir=dir, root=root, file=file, expires=expires, glib=glib, gio=windows and require("LuaGObject").Gio }
+    local s = { dir=dir, root=root, file=file, expires=expires, glib=glib, gio=windows and require("LuaGObject").Gio }
+    assert(client_alive(s), "The client disconnected. Request live editing again.")
+    return s
 end
 
 local function target(s)
-    assert(os.time() < s.expires, "Live editing expired.")
+    assert(client_alive(s), "Live editing stopped or expired.")
     assert(app.getDocumentStructure().xoppFilename == s.file, "Live editing paused. Return to the authorized saved file.")
     if windows then
         local prefix = s.file:sub(1, 2)
@@ -551,7 +565,7 @@ end
 
 local function live_tick(s)
     if live ~= s then return false end
-    if os.time() >= s.expires or read_file(s.dir .. "/state", 32) ~= "active" then
+    if not client_alive(s) or read_file(s.dir .. "/state", 32) ~= "active" then
         end_live(s)
         return false
     end
@@ -589,7 +603,7 @@ function xournalppMcpStartLive()
         target(s)
         offered = s
         app.openDialog(escape_markup("Allow automatic page reads and native drawings for this file only?\n" .. s.file ..
-            "\nRoot: " .. s.root .. "\nUntil " .. os.date("%H:%M:%S", s.expires) ..
+            "\nRoot: " .. s.root .. (s.expires and "\nUntil " .. os.date("%H:%M:%S", s.expires) or "\nUntil Stop or client disconnection") ..
             ". Other files are paused. Reopening this file resumes access. Stop live editing ends the grant. Use Undo for changes."),
             {"Start live editing", "Cancel"}, "xournalppMcpConfirmLive", false)
     end)
@@ -632,7 +646,7 @@ function xournalppMcpLiveStatus()
             return
         end
         local active = pcall(target,s)
-        notify((active and "Active: " or "Paused: ") .. s.file .. "\nExpires " .. os.date("%H:%M:%S",s.expires))
+        notify((active and "Active: " or "Paused: ") .. s.file .. (s.expires and "\nExpires " .. os.date("%H:%M:%S",s.expires) or "\nUntil Stop or client disconnection"))
     end)
 end
 

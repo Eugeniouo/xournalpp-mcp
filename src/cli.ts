@@ -104,7 +104,7 @@ async function main(): Promise<void> {
     return reply({ notebook: id, page: number, status: "launched" });
   }));
   server.registerTool("request_live_editing", {
-    description: "Request a 15-minute grant for one saved notebook on a supported local editor. The user approves once in the editor.",
+    description: "Request a live session for one saved notebook on a supported local editor. The user approves once in the editor.",
     inputSchema: { notebook }, annotations: localEffect,
   }, ({ notebook: id }) => tool(() => live.exclusive(async () => {
     const file = await library.resolveNotebookPath(id);
@@ -169,7 +169,11 @@ async function main(): Promise<void> {
     inputSchema: { captureId },
     annotations: readOnly,
   }, ({ captureId: id }) => tool(async () => reply({ captureId: id, status: await bridge.status(id) })));
-  server.server.onclose = () => { live.stop().catch(() => console.error("Could not remove the live exchange directory.")); };
+  const disconnect = () => { live.close().catch(() => console.error("Could not remove the live exchange directory.")); };
+  server.server.onclose = disconnect;
+  // The SDK's stdio transport does not close on stdin EOF by itself.
+  process.stdin.once("end", disconnect);
+  process.stdin.once("close", disconnect);
   await server.connect(new StdioServerTransport());
 }
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { watch } from "node:fs";
-import { mkdir, readFile, rename, symlink, unlink, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, symlink, unlink, utimes, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import test from "node:test";
 import { LiveEditing } from "../dist/live.js";
@@ -127,7 +127,7 @@ test("an expired apply cannot replay after a late editor reply", { skip: process
   assert.equal(await readFile(join(dir, id + ".outcome"), "utf8"), "applied\n");
 });
 
-test("Windows grants require a canonical bridge and expire after fifteen minutes", { skip: process.platform !== "win32" || process.arch !== "x64" }, async t => {
+test("Windows grants require a canonical bridge and reject a disconnected client", { skip: process.platform !== "win32" || process.arch !== "x64" }, async t => {
   const root = await fixture(t);
   const bridge = join(root, "bridge");
   const file = join(root, "測試.xopp");
@@ -144,14 +144,57 @@ test("Windows grants require a canonical bridge and expire after fifteen minutes
   const start = Date.now();
   t.mock.method(Date, "now", () => start);
   const grant = await live.request(file);
-  assert.equal(grant.expires, Math.floor(start / 1000) + 900);
+  assert.equal(grant.expires, undefined);
   const token = await readFile(join(bridge, "live-invite"), "utf8");
   const directory = join(bridge, "live-" + token);
   await writeFile(join(directory, "state"), "active");
-  t.mock.method(Date, "now", () => grant.expires * 1000);
+  t.mock.method(Date, "now", () => start + 16000);
   await assert.rejects(live.read(), /expired/);
   await assert.rejects(live.apply(id, "Expired", []), /expired/);
   await assert.rejects(readFile(join(directory, "command")), { code: "ENOENT" });
   await live.stop();
   await assert.rejects(readFile(join(directory, "state")), { code: "ENOENT" });
+});
+
+test("stdio session renews past the former limit and cannot renew after a missed heartbeat",
+  { skip: !["linux", "win32"].includes(process.platform) || process.arch !== "x64" }, async t => {
+    const root = await fixture(t);
+    const file = join(root, "A.xopp");
+    await notebook(file, [{ text: "Synthetic" }]);
+    const live = new LiveEditing(root, [root], "stdio");
+    t.after(() => live.stop());
+    t.mock.timers.enable({ apis: ["Date", "setInterval"], now: Date.now() });
+    const grant = await live.request(file);
+    assert.equal(grant.expires, undefined);
+    const token = await readFile(join(root, "live-invite"), "utf8");
+    const directory = join(root, "live-" + token);
+    assert.equal((await readFile(join(directory, "offer"), "utf8")).split("\n")[0], "on");
+    await writeFile(join(directory, "state"), "active");
+    const initial = Number(await readFile(join(directory, "heartbeat"), "utf8"));
+    // Advance in actual renewal increments, not a simulated single clock jump.
+    for (let n = 0; n < 400; n++) t.mock.timers.tick(3000);
+    const later = Number(await readFile(join(directory, "heartbeat"), "utf8"));
+    assert.ok(later - initial >= 1200);
+    assert.ok(later * 1000 > Date.now());
+    await writeFile(join(directory, id + ".capture"), ["1", id, 1, 200, 300, 1, "412e786f7070"].join("\t"));
+    await writeFile(join(directory, id + ".png"), image);
+    await writeFile(join(directory, "snapshot.ready"), id + "\n");
+    await utimes(join(directory, id + ".capture"), new Date(), new Date());
+    const read = live.read();
+    let command;
+    for (let attempt = 0; attempt < 100 && !command; attempt++) {
+      command = await readFile(join(directory, "command"), "utf8").catch(() => "");
+      if (!command) await delay(10);
+    }
+    assert.ok(command);
+    await writeFile(join(directory, "reply"), command.split("\t")[0] + "\tok");
+    assert.equal((await read).data.captureId, id);
+    // A blocked process never resurrects an expired grant.
+    t.mock.timers.setTime(Date.now() + 16000);
+    t.mock.timers.tick(3000);
+    assert.equal(Number(await readFile(join(directory, "heartbeat"), "utf8")), later);
+    await assert.rejects(live.read(), /stopped or expired/);
+    await live.close();
+    await assert.rejects(live.request(file), /stopped or expired/);
+    await assert.rejects(readFile(join(directory, "heartbeat")), { code: "ENOENT" });
 });

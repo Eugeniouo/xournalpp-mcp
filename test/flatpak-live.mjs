@@ -151,6 +151,48 @@ try {
   await client.close();
 }
 
+// The editor stays open across client exits. A replacement connection must
+// obtain a new explicit grant in the owning window.
+async function connectPeer() {
+  const peer = new Client({ name: "live-lifecycle-acceptance", version: "1" });
+  const transport = new StdioClientTransport({ command, args, env });
+  await peer.connect(transport);
+  return { peer, transport };
+}
+for (const crash of [false, true]) {
+  const { peer, transport } = await connectPeer();
+  try {
+    const call = (name, args = {}) => peer.callTool({ name, arguments: args });
+    assert.equal((await call("read_live_page")).isError, true);
+    const offer = await call("request_live_editing", { notebook: "1:B.xopp" });
+    assert.equal(offer.structuredContent.expires, undefined);
+    ui(other, "Plugin", "Xournal++ MCP: Start live editing", "Start live editing");
+    assert.equal((await call("read_live_page")).structuredContent?.notebook, "B.xopp");
+    if (crash) {
+      const closed = new Promise(resolve => { peer.onclose = resolve; });
+      process.kill(transport.pid, "SIGKILL");
+      await closed;
+    }
+  } finally {
+    await peer.close();
+  }
+  // Permit the editor's normal watchdog to observe a dead client.
+  await delay(16000);
+  const { peer: next } = await connectPeer();
+  try {
+    assert.equal((await next.callTool({ name: "read_live_page", arguments: {} })).isError, true);
+    const offered = await next.callTool({ name: "request_live_editing", arguments: { notebook: "1:B.xopp" } });
+    assert.equal(offered.structuredContent.expires, undefined);
+    assert.equal((await next.callTool({ name: "read_live_page", arguments: {} })).isError, true);
+    // Starting again demonstrates that the editor released its previous grant.
+    ui(other, "Plugin", "Xournal++ MCP: Start live editing", "Start live editing");
+    assert.equal((await next.callTool({ name: "read_live_page", arguments: {} })).structuredContent?.notebook, "B.xopp");
+    ui(other, "Plugin", "Xournal++ MCP: Stop live editing");
+  } finally { await next.close(); }
+}
+assert.deepEqual(await readFile(otherFile), originalB);
+console.log("Clean disconnect, hard client exit and fresh explicit consent verified");
+
 if (process.env.GDK_BACKEND === "x11") {
   // The first editor is now untitled. Start an independent grant in the other editor.
   const before = await readFile(file);

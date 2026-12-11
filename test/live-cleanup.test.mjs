@@ -79,11 +79,14 @@ test("pruning requires a complete expired grant and only recognized regular exch
   keep.push(linked);
   const alias = join(bridge, "live-" + randomUUID());
   await symlink(mixed, alias);
+  const abandoned = await session({ claimed: ["on", "/notes", "/notes/A.xopp"].join("\n"), heartbeat: String(now - 61), state: "active" });
+  keep.push(await session({ claimed: ["on", "/notes", "/notes/A.xopp"].join("\n"), heartbeat: String(now + 15), state: "active" }));
+  keep.push(await session({ claimed: ["on", "/notes", "/notes/A.xopp"].join("\n"), heartbeat: "unknown" }));
   const former = await session({ offer: expired, invite: "token" });
   const retired = await session({ claimed: expired, [id + ".verify.png"]: "pixels" }, "retired-live-" + randomUUID() + "-aB123C");
   await pruneExpiredLiveDirectories(bridge);
   await pruneExpiredLiveDirectories(bridge);
-  for (const path of [former, retired]) await assert.rejects(lstat(path), { code: "ENOENT" });
+  for (const path of [former, retired, abandoned]) await assert.rejects(lstat(path), { code: "ENOENT" });
   for (const path of keep) assert.ok((await lstat(path)).isDirectory());
   assert.ok((await lstat(alias)).isSymbolicLink());
   assert.ok((await lstat(join(linked, "state"))).isSymbolicLink());
