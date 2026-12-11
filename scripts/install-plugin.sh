@@ -37,4 +37,4 @@ trap 'rm -rf -- "$stage"' EXIT
 cp -- "$source_dir/main.lua" "$source_dir/plugin.ini" "$stage/"
 mv -nT -- "$stage" "$target"
 if [ -d "$stage" ]; then echo "Destination appeared during installation." >&2; exit 1; fi
-echo "Enable XournalppMcp in the plugin manager and restart Xournal++."
+echo "Restart Xournal++. If you previously disabled XournalppMcp, enable it in the plugin manager."

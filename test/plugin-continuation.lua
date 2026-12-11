@@ -154,6 +154,31 @@ write(dir .. "/" .. capture .. ".draft", label)
 assert(command("apply:" .. capture) == "ok")
 local applied = pixels
 assert(command("apply:" .. capture) ~= "ok" and pixels == applied)
+assert(command("read") == "ok")
+capture = read("live-" .. token .. "/snapshot.ready"):match("([^\n]+)\n$")
+write(dir .. "/" .. capture .. ".draft", "1\t" .. capture .. "\t41\ntext\t000000\t12\t10\t10\t41\n")
+-- Fail only publication of the reply, after the native add and outcome write.
+local rename = os.rename
+os.rename = function(from, to)
+    if to == dir .. "/reply" then return nil end
+    return rename(from, to)
+end
+write(dir .. "/command", "10101010-1234-1234-1234-123456789abc\t" .. (now+8) .. "\tapply:" .. capture)
+assert(not tick())
+os.rename = rename
+assert(pixels == applied .. "A" and read("live-" .. token .. "/state") == "stopped")
+assert(read("live-" .. token .. "/" .. capture .. ".outcome") == "applied\n")
+assert(not io.open(dir .. "/" .. capture .. ".png", "rb"))
+assert(not tick() and pixels == applied .. "A")
+-- A new, independently approved grant still ends at its deadline.
+token = "12345678-1234-1234-1234-123456789abd"
+dir = directory .. "/live-" .. token
+assert(os.execute("mkdir '" .. dir:gsub("'", "'\\''") .. "'"))
+write(directory .. "/live-invite", token)
+offer()
+xournalppMcpStartLive()
+xournalppMcpConfirmLive(1)
+assert(read("live-" .. token .. "/state") == "active")
 now = now+901
 assert(not tick() and read("live-" .. token .. "/state") == "stopped")
 os.time = clock

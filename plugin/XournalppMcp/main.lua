@@ -461,6 +461,20 @@ end
 -- The MCP connection owns the private exchange directory. Only an editor click
 -- can claim its offer. Manual Share and browser drafts use a different bridge.
 local live, offered
+local function live_glib()
+    local ok, glib = pcall(function()
+        local api = require("LuaGObject").GLib
+        assert(api.timeout_add and api.file_test)
+        return api
+    end)
+    if ok then return glib end
+end
+
+local function runtime_hint()
+    return "LuaGObject is unavailable for " .. _VERSION ..
+        ". On Linux, the Xournal++ Flathub package bundles it. Use the Linux archive installer with --flatpak. Manual sharing is available."
+end
+
 local function live_offer()
     local token = read_file(bridge_path() .. "/live-invite", 36)
     assert(token and #token == 36 and token:match("^[a-f0-9%-]+$"), "Ask your local MCP client to request live editing for this notebook first.")
@@ -470,9 +484,8 @@ local function live_offer()
     expires = tonumber(expires)
     assert(expires and os.time() < expires and expires <= os.time()+900, "Request a fresh 15-minute live grant.")
     assert(file:sub(1,#root+1) == root .. "/" or root == "/", "File outside configured root.")
-    local ok, binding = pcall(require, "LuaGObject")
-    assert(ok, "Live editing needs LuaGObject for the editor's Lua runtime. Manual editing is available.")
-    return { dir=dir, root=root, file=file, expires=expires, glib=binding.GLib }
+    local glib = assert(live_glib(), runtime_hint())
+    return { dir=dir, root=root, file=file, expires=expires, glib=glib }
 end
 
 local function target(s)
@@ -488,18 +501,21 @@ local function target(s)
     assert(state.path == s.file and state.pdf == "" and state.visible and state.layer > 0, "Select a visible layer of the authorized notebook. PDF backgrounds are unsupported in live mode.")
 end
 
-local function clear_capture(s)
+local function clear_capture(s, keep_result)
     if not s.capture then return end
     for _, suffix in ipairs({".capture",".png",".draft",".status",".outcome"}) do
-        os.remove(s.capture.base .. suffix)
+        if not keep_result or (suffix ~= ".status" and suffix ~= ".outcome") then
+            os.remove(s.capture.base .. suffix)
+        end
     end
     s.capture = nil
 end
 
 local function end_live(s)
     live = nil
+    -- A native edit may be complete while its acknowledgement is still in flight.
+    clear_capture(s, true)
     if read_file(s.dir .. "/state", 32) then atomic_write(s.dir .. "/state", "stopped") end
-    clear_capture(s)
 end
 
 local function live_tick(s)
@@ -574,7 +590,16 @@ end
 function xournalppMcpLiveStatus()
     guarded(function()
         local s = live
-        if not s then notify("Live editing is off.") return end
+        if not s then
+            local message = "Live editing is off."
+            if package.config:sub(1, 1) == "\\" then
+                message = message .. " Live sessions currently require Linux. Use Share current page here."
+            else
+                message = message .. "\n" .. (live_glib() and "LuaGObject is available for " .. _VERSION .. "." or runtime_hint())
+            end
+            notify(message)
+            return
+        end
         local active = pcall(target,s)
         notify((active and "Active: " or "Paused: ") .. s.file .. "\nExpires " .. os.date("%H:%M:%S",s.expires))
     end)

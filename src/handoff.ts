@@ -2,7 +2,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 import { z } from "zod";
 import { Bridge, captureId } from "./bridge.js";
-import { defaultBridge } from "./config.js";
+import { defaultBridge, registerBridge } from "./config.js";
 import { drawItem } from "./drawing.js";
 import { hasFileCode, readBounded } from "./files.js";
 
@@ -17,15 +17,7 @@ async function main(args: string[]) {
   const [command, directory, reply] = args;
   const bridge = new Bridge(resolve(process.env.XOURNALPP_MCP_BRIDGE || defaultBridge()));
   if (command === "init" && args.length === 1) {
-    await mkdir(bridge.path, { recursive: true, mode: 0o700 });
-    for (const name of ["protocol-v1", "protocol-v2"]) {
-      const path = join(bridge.path, name);
-      try { await writeFile(path, "xournalpp-mcp\n", freshFile); }
-      catch (error) {
-        if (!hasFileCode(error, "EEXIST") ||
-            (await readBounded(path, 32)).toString() !== "xournalpp-mcp\n") throw error;
-      }
-    }
+    await registerBridge(bridge.path);
     console.log("In Xournal++ choose Plugins → Xournal++ MCP: Share current page.");
     return;
   }
