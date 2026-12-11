@@ -1,0 +1,39 @@
+name: Windows live editor runtime
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/windows-live-runtime.yml'
+      - 'test/windows-live/**'
+permissions:
+  contents: read
+jobs:
+  runtime:
+    runs-on: windows-2025
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v6
+      - name: Probe the released Windows GTK editor
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = "$env:RUNNER_TEMP/editor.zip"
+          Invoke-WebRequest 'https://github.com/xournalpp/xournalpp/releases/download/v1.3.8/xournalpp-1.3.8-windows-portable-AMD64.zip' -OutFile $zip
+          if ((Get-FileHash $zip).Hash -ne 'ed85dc5765c2cea8b3f3d224bbda1dd454f197c4c938ecd939f3d922daae488d') { throw 'Unexpected editor archive' }
+          Expand-Archive $zip "$env:RUNNER_TEMP/editor"
+          $exe = (Get-ChildItem "$env:RUNNER_TEMP/editor" -Recurse -Filter xournalpp-wrapper.exe).FullName
+          $config = "$env:LOCALAPPDATA/xournalpp"
+          $plugin = (New-Item -Type Directory "$config/plugins/RuntimeProbe" -Force).FullName
+          Copy-Item plugin/XournalppMcp/plugin.ini $plugin
+          Copy-Item test/windows-live/probe.lua "$plugin/main.lua"
+          $settings = [xml]'<settings><property name="pluginEnabled" value=""/></settings>'
+          $settings.settings.property.SetAttribute('value',$plugin)
+          $settings.Save("$config/settings.xml")
+          $dir = (New-Item -Type Directory "$env:RUNNER_TEMP/path-test").FullName
+          $env:MCP_PROBE_DIRECTORY = $dir
+          New-Item -Type Directory "$dir/root" | Out-Null
+          New-Item -Type Junction "$dir/alias" -Target "$dir/root" | Out-Null
+          Copy-Item examples/circuits.xopp "$dir/測試.xopp"
+          Start-Process $exe -ArgumentList ('"{0}"' -f "$dir/測試.xopp")
+          for ($i = 0; $i -lt 30 -and !(Test-Path "$dir/runtime.txt"); $i++) { Start-Sleep -Seconds 1 }
+          Start-Sleep -Seconds 3
+          Get-Content "$dir/runtime.txt"
