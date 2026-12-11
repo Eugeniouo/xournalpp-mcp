@@ -79,4 +79,4 @@ jobs:
 
       - name: Exercise the archive and live editor on native Wayland
         if: matrix.display == 'wayland'
-        run: dbus-run-session -- bash scripts/check-wayland.sh artifacts/*.tar.gz
+        run: xvfb-run -a -s '-screen 0 1400x1100x24' dbus-run-session -- bash scripts/check-wayland.sh artifacts/*.tar.gz
