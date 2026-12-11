@@ -8,7 +8,7 @@ const uuid = "[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12
 const sessionName = new RegExp("^live-" + uuid + "$");
 const retiredSession = new RegExp("^retired-live-" + uuid + "-[A-Za-z0-9]{6}$");
 const captureFile = new RegExp("^" + uuid + "\\.(?:capture(?:\\.tmp)?|png|draft|status(?:\\.tmp)?|outcome(?:\\.tmp)?|tmp|verify\\.png)$");
-const exchangeFiles = new Set(["offer", "claimed", "invite", "state", "state.tmp", "command", "command.tmp", "reply", "reply.tmp", "snapshot.ready"]);
+const exchangeFiles = new Set(["offer", "claimed", "invite", "state", "state.tmp", "command", "command.tmp", "reply", "reply.tmp", "snapshot.ready", "heartbeat", "heartbeat.tmp"]);
 
 async function expiredGrant(directory: string, name: string, now: number): Promise<boolean> {
   const path = join(directory, name);
@@ -18,6 +18,13 @@ async function expiredGrant(directory: string, name: string, now: number): Promi
   const [expiry, root, file] = fields;
   if (fields.length !== 3 || !expiry || !root || !file || /[\x00-\x1f\x7f]/u.test(root + file)) return false;
   if (resolve(root) !== root || resolve(file) !== file || file === root || !inside(root, file) || extname(file).toLowerCase() !== ".xopp") return false;
+  if (expiry === "on") {
+    const heartbeat = join(directory, "heartbeat");
+    const info = await lstat(heartbeat);
+    if (!info.isFile() || info.size > 11) return false;
+    const deadline = (await readBounded(heartbeat, 11)).toString("utf8");
+    return /^[1-9][0-9]{0,10}$/.test(deadline) && Number(deadline) * 1000 <= now;
+  }
   return /^[1-9][0-9]{0,10}$/.test(expiry) && Number(expiry) * 1000 <= now;
 }
 

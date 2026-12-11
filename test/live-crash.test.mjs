@@ -26,7 +26,7 @@ test("hard exit of both peers requires new consent and cleans expired captures o
     }
     const first = await connect();
     const offer = await first.client.callTool({ name: "request_live_editing", arguments: { notebook: "1:A.xopp" } });
-    const { expires } = offer.structuredContent;
+    assert.equal(offer.structuredContent.expires, undefined);
     const token = await readFile(join(bridge, "live-invite"), "utf8");
     const directory = join(bridge, "live-" + token);
     // Disposable peer models the editor's claimed mailbox at the moment it dies.
@@ -45,6 +45,7 @@ test("hard exit of both peers requires new consent and cleans expired captures o
     assert.deepEqual((await once(peer, "message")).slice(0, 1), ["ready"]);
     const peerExit = once(peer, "exit");
     const disconnected = new Promise(resolve => { first.client.onclose = resolve; });
+    const deadline = Number(await readFile(join(directory, "heartbeat"), "utf8"));
     peer.kill("SIGKILL");
     process.kill(first.transport.pid, "SIGKILL");
     assert.deepEqual(await peerExit, [null, "SIGKILL"]);
@@ -52,7 +53,7 @@ test("hard exit of both peers requires new consent and cleans expired captures o
     assert.deepEqual(await readFile(join(directory, id + ".png")), image);
     // Start a fresh MCP with the clock beyond the expired grant’s final acknowledgement window.
     const clock = join(root, "expired.cjs");
-    await writeFile(clock, "Date.now = () => " + (expires * 1000 + 120000) + ";");
+    await writeFile(clock, "Date.now = () => " + (deadline * 1000 + 120000) + ";");
     const next = await connect(["--require", clock]);
     const read = await next.client.callTool({ name: "read_live_page", arguments: {} });
     assert.equal(read.isError, true);
