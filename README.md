@@ -96,7 +96,7 @@ In Xournal++ enable the plugin if needed and restart the editor. Use the client 
 
 ## Linux source setup
 
-Use Node.js 22.13 or newer, npm, Git and Xournal++ with its native renderer. The commands below use Codex CLI and a fresh server registration. If you already have an `xournalpp` registration, inspect it with `codex mcp get xournalpp` and keep your existing notebook roots and bridge settings.
+Use Node.js 22.13 or newer, npm, Git and Xournal++ with its native renderer. Choose Codex CLI or Claude Code below for a fresh registration. If you already have an `xournalpp` registration, inspect it with `codex mcp get xournalpp` or `claude mcp get xournalpp` and keep your existing notebook roots and bridge settings.
 
 ```sh
 git clone https://github.com/Eugeniouo/xournalpp-mcp.git
@@ -104,12 +104,33 @@ cd xournalpp-mcp
 npm ci
 npm run build
 renderer=$(command -v xournalpp)  # or set renderer to an absolute AppImage executable path
-codex mcp add xournalpp --env "XDG_STATE_HOME=${XDG_STATE_HOME:-$HOME/.local/state}" -- \
-  "$(command -v node)" "$PWD/dist/cli.js" --root "$PWD/examples" --xournal "$renderer"
+notes="$PWD/examples"
+bridge="${XOURNALPP_MCP_BRIDGE:-${XDG_STATE_HOME:-$HOME/.local/state}/xournalpp-mcp}"
+```
+
+The default root contains only public examples. To use your own notebooks, set `notes="/absolute/path/to/My Notebooks"` to one existing directory before registering. Run the commands for your client from the checkout in the same shell.
+
+**Codex CLI**
+
+```sh
+codex mcp add xournalpp --env "XOURNALPP_MCP_BRIDGE=$bridge" -- \
+  "$(command -v node)" "$PWD/dist/cli.js" --root "$notes" --xournal "$renderer"
 node scripts/check-codex-tools.mjs
 ```
 
-The check lists three write tools. In a fresh client session, ask “Find `circuits.xopp` and show me page 1.” The public example has a sentence about Kirchhoff’s current law and a blue stroke. Keep the checkout at the registered path.
+The check lists three write tools.
+
+**Claude Code**
+
+```sh
+claude mcp add --scope local --env "XOURNALPP_MCP_BRIDGE=$bridge" --transport stdio xournalpp -- \
+  "$(command -v node)" "$PWD/dist/cli.js" --root "$notes" --xournal "$renderer"
+claude mcp get xournalpp
+```
+
+Claude Code 2.1.341 reported `Connected` without signing in. This check covered registration and the local STDIO connection. Authenticated chat tool calls were outside this check. Local scope makes the registration private to this project. [Official Claude Code STDIO guide](https://code.claude.com/docs/en/mcp#option-3-add-a-local-stdio-server)
+
+With the examples root selected, open a fresh client session and ask “Find `circuits.xopp` and show me page 1.” The public example has a sentence about Kirchhoff’s current law and a blue stroke. Keep the checkout at the registered path.
 
 For live editing, run `scripts/install-plugin.sh --dry-run` to see the destination, then `scripts/install-plugin.sh` as your normal user. The helper copies the two plugin files to `${XDG_CONFIG_HOME:-$HOME/.config}/xournalpp/plugins/XournalppMcp/`. An identical installation can be reused. For a conflict, review and move the existing plugin directory aside before retrying. Enable **XournalppMcp** in **Plugin → Plugin Manager** and restart Xournal++. [Xournal++ plugin guide](https://xournalpp.github.io/guide/plugins/plugins/#installation-folder) · [File locations](https://xournalpp.github.io/guide/file-locations/)
 
@@ -141,7 +162,7 @@ The pilot reads standard gzip `.xopp` files. The assistant receives the pages it
 | Gemini CLI 0.73.0 | Linux CLI connection verified with project trust and Unicode paths. An independent STDIO client discovered eight tools, read the public circuits example and created an editable notebook. Authenticated Gemini tool calls, approval dialogs and Windows live-editor acceptance remain open. |
 | Claude Desktop | The Windows MCPB manifest and the server extracted from the bundle are tested. Interactive verification remains open. |
 | Debian trixie, X11 | Xournal++ 1.3.8 (official x86_64 AppImage), Node 24.22.3. Both native rendering tests passed. Codex discovered the write tools. The GUI applied a text label to a shared public notebook. Its saved XML contained a native text element, and Undo removed it. |
-| Community Linux report | On Debian trixie, Openbox/X11, Xournal++ 1.3.5+dev (GTK4) and Node 20.19, stemsee reported 13/13 tests, reading handwriting with Claude and applying editable text. [Original report](https://github.com/xournalpp/xournalpp/discussions/7976#discussioncomment-20315163) |
+| Community Linux report | On Debian trixie, Openbox/X11, Xournal++ 1.3.5+dev (GTK4) and Node 20.19, cou645 (stemsee) reported 13/13 tests, reading handwriting with Claude Code and applying editable text. [Original report](https://github.com/xournalpp/xournalpp/discussions/7976#discussioncomment-20315163) |
 | Other environments | Server tests run in macOS and Ubuntu CI. Live editing on Wayland and in sandboxed Flatpak/Snap packages remains unverified. |
 
 See [verification notes](docs/verification.md) for the editor test and known redraw behavior.
