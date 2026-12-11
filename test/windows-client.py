@@ -48,6 +48,15 @@ def click(window, phrase, artifacts, required=None):
     raise RuntimeError(f"Missing {phrase!r} in synthetic window: {[t[0] for t in tokens]}")
 
 
+def acknowledge(editor, phrase):
+    # Both status notifications have a single default OK button. Never use this for the write dialog.
+    dialog = Desktop(backend="win32").window(handle=win32gui.GetForegroundWindow())
+    assert dialog.process_id() == editor.process_id() and dialog.handle != editor.handle
+    assert locate(words(dialog.capture_as_image()), phrase), f"Expected notification: {phrase}"
+    send_keys("{ENTER}")
+    dialog.wait_not("visible", timeout=5)
+
+
 def first_page(vault):
     with gzip.open(vault / "Lecture A.xopp") as saved:
         return ElementTree.parse(saved).find("page")
@@ -179,12 +188,12 @@ def run(action, vault, artifacts):
     if foreground.process_id() != window.process_id():
         raise RuntimeError("Unexpected foreground application")
     if action == "share":
-        click(foreground, "ok", artifacts, "shared")
+        acknowledge(window, "shared lecture")
     else:
         foreground.capture_as_image().save(artifacts / "insert-confirmation.png")
         click(foreground, "cancel" if action == "cancel" else "insert", artifacts, "page 2")
         if action == "insert":
-            click(desktop.window(handle=win32gui.GetForegroundWindow()), "ok", artifacts, "page inserted")
+            acknowledge(window, "page inserted")
             window.set_focus()
             send_keys("^s")
 
