@@ -15,9 +15,10 @@ local function latest()
     return assert(read("snapshot.ready"):match("([^\n]+)\n$"))
 end
 local path, pixels, message, callback = "", "", "", ""
+local pdf = ""
 local page = { pageWidth = 200, pageHeight = 300, currentLayer = 1, layers = {{ isVisible = true }} }
 app = {
-    getDocumentStructure = function() return { xoppFilename = path, currentPage = 1, pages = {page} } end,
+    getDocumentStructure = function() return { xoppFilename = path, pdfBackgroundFilename = pdf, currentPage = 1, pages = {page} } end,
     export = function(options) write(options.outputFile, "\137PNG\r\n\26\n" .. pixels) end,
     openDialog = function(text, buttons, cb) message, callback = text, cb end,
     addTexts = function(options)
@@ -181,4 +182,46 @@ xournalppMcpConfirmLive(1)
 assert(read("live-" .. token .. "/state") == "active")
 now = now+901
 assert(not tick() and read("live-" .. token .. "/state") == "stopped")
+now = clock()
+
+-- A linked PDF must stay in the approved root and match the displayed grant.
+token = "12345678-1234-1234-1234-123456789abe"
+dir = directory .. "/live-" .. token
+assert(os.execute("mkdir '" .. dir:gsub("'", "'\\''") .. "'"))
+write(directory .. "/live-invite", token)
+write(dir .. "/offer", "on\n/test\n/test/A.xopp")
+write(dir .. "/heartbeat", tostring(now+15))
+page.pageTypeFormat = ":pdf"
+page.pdfBackgroundPageNo = 1
+pdf = "/outside/other.pdf"
+local old_tick = tick
+xournalppMcpStartLive()
+assert(tick == old_tick and message:find("outside the approved root"))
+pdf = "/test/paper.pdf"
+xournalppMcpStartLive()
+assert(message:find("Linked PDF: /test/paper.pdf", 1, true))
+assert(message:find("Until Stop or client disconnection", 1, true))
+pdf = "/test/different.pdf"
+xournalppMcpConfirmLive(1)
+assert(tick == old_tick and message:find("PDF changed"))
+pdf = "/test/paper.pdf"
+xournalppMcpStartLive()
+xournalppMcpConfirmLive(1)
+assert(command("read") == "ok")
+capture = read("live-" .. token .. "/snapshot.ready"):match("([^\n]+)\n$")
+write(dir .. "/" .. capture .. ".draft", "1\t" .. capture .. "\t41\ntext\t000000\t12\t10\t10\t41\n")
+page.pdfBackgroundPageNo = 2 -- Same image bytes, different PDF page identity.
+local unchanged_pixels = pixels
+assert(command("apply:" .. capture):find("Could not verify") and pixels == unchanged_pixels)
+assert(read("live-" .. token .. "/" .. capture .. ".outcome") == "rejected\n")
+pdf = "/test/different.pdf"
+local before_pdf = exports
+assert(command("read"):find("PDF changed") and exports == before_pdf)
+pdf = "/test/paper.pdf"
+symlink = pdf
+assert(command("read"):find("path changed") and exports == before_pdf)
+symlink = nil
+assert(command("read") == "ok")
+xournalppMcpStopLive()
+assert(read("live-" .. token .. "/state") == "stopped")
 os.time = clock

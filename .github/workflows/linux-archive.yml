@@ -85,3 +85,20 @@ jobs:
       - name: Exercise the archive and live editor on native Wayland
         if: matrix.display == 'wayland'
         run: xvfb-run -a -s '-screen 0 1400x1100x24' dbus-run-session -- bash scripts/check-wayland.sh artifacts/*.tar.gz
+
+      - name: Verify annotations on linked PDF pages and reject out-of-root PDF
+        if: matrix.display == 'x11'
+        env:
+          GDK_BACKEND: x11
+        run: xvfb-run -a -s '-screen 0 1280x1024x24' dbus-run-session -- scripts/check-flatpak.sh artifacts/*.tar.gz pdf
+
+      - name: Verify annotations on linked PDF pages on native Wayland
+        if: matrix.display == 'wayland'
+        run: xvfb-run -a -s '-screen 0 1400x1100x24' dbus-run-session -- bash scripts/check-wayland.sh artifacts/*.tar.gz pdf
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: pdf-live-${{ matrix.display }}
+          path: pdf-live-evidence/
+          retention-days: 7
+          if-no-files-found: error

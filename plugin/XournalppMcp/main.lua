@@ -125,6 +125,9 @@ local function page_state()
         path = document.xoppFilename or "",
         pdf = document.pdfBackgroundFilename or "",
         pdf_page = page.pdfBackgroundPageNo or 0,
+        page_type = page.pageTypeFormat or "",
+        page_config = page.pageTypeConfig or "",
+        background_color = page.backgroundColor or 0,
         page = document.currentPage,
         page_count = #document.pages,
         width = page.pageWidth,
@@ -522,28 +525,45 @@ local function live_offer()
     return s
 end
 
-local function target(s)
-    assert(client_alive(s), "Live editing stopped or expired.")
-    assert(app.getDocumentStructure().xoppFilename == s.file, "Live editing paused. Return to the authorized saved file.")
+local function check_live_path(s, file)
+    local sep = windows and "\\" or "/"
+    local prefix = s.root:sub(-1) == sep and s.root or s.root .. sep
+    assert(file:sub(1, #prefix) == prefix and #file > #prefix and
+        not file:find("[%z\1-\31\127]"), "Live file or PDF is outside the approved root.")
     if windows then
-        local prefix = s.file:sub(1, 2)
-        for component in s.file:sub(4):gmatch("[^\\]+") do
+        local component_path = file:sub(1, 2)
+        for component in file:sub(4):gmatch("[^\\]+") do
             assert(not component:find('[:/<>|?*"]') and not component:match("[. ]$"), "Invalid authorized path.")
-            prefix = prefix .. "\\" .. component
-            local info = assert(s.gio.File.new_for_path(prefix):query_info(
+            component_path = component_path .. "\\" .. component
+            local info = assert(s.gio.File.new_for_path(component_path):query_info(
                 "standard::is-symlink,dos::reparse-point-tag", "NOFOLLOW_SYMLINKS", nil))
             assert(not info:get_is_symlink() and info:get_attribute_uint32("dos::reparse-point-tag") == 0, "Authorized path changed.")
         end
     else
-        local prefix = ""
-        for component in s.file:gmatch("[^/]+") do
-            prefix = prefix .. "/" .. component
-            assert(component ~= "." and component ~= ".." and not s.glib.file_test(prefix, "IS_SYMLINK"), "Authorized path changed.")
+        local component_path = ""
+        for component in file:gmatch("[^/]+") do
+            component_path = component_path .. "/" .. component
+            assert(component ~= "." and component ~= ".." and not s.glib.file_test(component_path, "IS_SYMLINK"), "Authorized path changed.")
         end
     end
-    assert(s.glib.file_test(s.file, "IS_REGULAR"), "Authorized file unavailable.")
+    assert(s.glib.file_test(file, "IS_REGULAR"), "Authorized file or PDF unavailable.")
+end
+
+local function target(s)
+    assert(client_alive(s), "Live editing stopped or expired.")
     local state = page_state()
-    assert(state.path == s.file and state.pdf == "" and state.visible and state.layer > 0, "Select a visible layer of the authorized notebook. PDF backgrounds are unsupported in live mode.")
+    assert(state.path == s.file, "Live editing paused. Return to the authorized saved file.")
+    check_live_path(s, state.path)
+    assert(state.visible and state.layer > 0, "Select a visible drawing layer of the authorized notebook.")
+    assert(state.page_type ~= ":image", "Image backgrounds require manual sharing.")
+    if s.pdf ~= nil then
+        assert(state.pdf == s.pdf, "Live editing paused. The notebook PDF changed. Request a new grant.")
+    end
+    if state.pdf ~= "" then check_live_path(s, state.pdf) end
+    if state.page_type == ":pdf" then
+        assert(state.pdf ~= "" and state.pdf_page > 0, "Could not verify the PDF background. Use manual sharing.")
+    end
+    return state
 end
 
 local function clear_capture(s, keep_result)
@@ -600,9 +620,11 @@ function xournalppMcpStartLive()
     guarded(function()
         assert(not live, "A live grant is active in this window. Choose Stop live editing first.")
         local s = live_offer()
-        target(s)
+        local state = target(s)
+        s.pdf = state.pdf
         offered = s
         app.openDialog(escape_markup("Allow automatic page reads and native drawings for this file only?\n" .. s.file ..
+            (s.pdf ~= "" and "\nLinked PDF: " .. s.pdf or "") ..
             "\nRoot: " .. s.root .. (s.expires and "\nUntil " .. os.date("%H:%M:%S", s.expires) or "\nUntil Stop or client disconnection") ..
             ". Other files are paused. Reopening this file resumes access. Stop live editing ends the grant. Use Undo for changes."),
             {"Start live editing", "Cancel"}, "xournalppMcpConfirmLive", false)
