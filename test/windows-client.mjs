@@ -82,18 +82,21 @@ try {
   await embed.locator('canvas').first().waitFor({state: 'visible'});
   await embed.locator('.textLayer').getByText('Slope A', {exact: true}).first().waitFor({state: 'attached'});
   assert.equal(await embed.locator('.page[data-page-number]').count(), 1);
-  const redInk = await embed.locator('canvas').first().evaluate(canvas => {
-    // Sample the middle half of the horizontal red stroke on the 300 x 240 page.
-    const ctx = canvas.getContext('2d');
-    const row = ctx.getImageData(Math.floor(canvas.width / 4), Math.floor(canvas.height / 2),
-      Math.floor(canvas.width / 3), 1).data;
-    let red = 0;
-    for (let i = 0; i < row.length; i += 4) {
-      if (row[i] > row[i+1] + 80 && row[i] > row[i+2] + 80) red++;
-    }
-    return red / (row.length / 4);
-  });
-  assert.ok(redInk > 0.8, 'Expected red ink across the middle of the displayed PDF');
+  async function waitForInk(y) {
+    // The viewer replaces its canvas on refresh. Sample inside the red stroke in page coordinates.
+    await window.waitForFunction(y => {
+      const canvas = document.querySelector('.markdown-preview-view .pdf-embed .page[data-page-number="1"] canvas');
+      if (!canvas?.width || !canvas.height) return false;
+      const row = canvas.getContext('2d').getImageData(Math.floor(canvas.width / 4),
+        Math.floor(canvas.height * y / 240), Math.max(1, Math.floor(canvas.width / 3)), 1).data;
+      let red = 0;
+      for (let i = 0; i < row.length; i += 4) {
+        if (row[i] > row[i + 1] + 80 && row[i] > row[i + 2] + 80) red++;
+      }
+      return red > row.length / 4 * 0.8;
+    }, y);
+  }
+  await waitForInk(120);
   await embed.screenshot({path: screenshot});
   await call('open_notebook', {notebook: created.structuredContent.notebook, page: 1});
   function edit(action) {
@@ -102,6 +105,7 @@ try {
   }
   edit('move');
   edit('baseline');
+  await waitForInk(129);
   await embed.screenshot({path: join(dirname(screenshot), 'obsidian-before-insertion.png')});
   edit('share');
   const {captureId} = (await call('read_shared_page', {})).structuredContent;
@@ -127,6 +131,7 @@ try {
   edit('restored');
   await second.waitFor({state: 'detached'});
   await embed.locator('.textLayer').getByText('Slope A', {exact: true}).waitFor({state: 'attached'});
+  await waitForInk(129);
   await embed.screenshot({path: join(dirname(screenshot), 'obsidian-undo.png')});
   assert.deepEqual(await readFile(join(vault, 'Index.md')), markdown);
   console.log('Created and read native text/ink via STDIO; the Obsidian reading view rendered the exported PDF.');

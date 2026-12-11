@@ -223,7 +223,8 @@ The pilot reads standard gzip `.xopp` files. The assistant receives the pages it
 | --- | --- |
 | Xournal++ 1.3.8 on Windows x64 | Native page previews, capture of unsaved ink, editor-confirmed drawing, Undo and stale-page rejection. The Energy preview was exported by the editor. |
 | Codex | Tool discovery verified through the local app server. |
-| Gemini CLI 0.73.0 | Linux CLI connection verified with project trust and Unicode paths. An independent STDIO client discovered eight tools, read the public circuits example and created an editable notebook. Authenticated Gemini tool calls, approval dialogs and Windows live-editor acceptance remain open. |
+| Gemini CLI 0.73.0 | Local discovery verified on Linux and Windows x64, including the bundled v0.4.0 helper with a Unicode vault path. An independent MCP SDK client created and read an editable notebook. Authenticated Gemini chat and its approval dialog remain unverified. |
+| Obsidian on Windows x64 | With Obsidian 1.15.1, the independent Xournalpp plugin 1.2.1 and the v0.3.0 ZIP, an open PDF embed refreshed after a confirmed page insertion and native Undo. [Synthetic vault setup and checks](test/obsidian-windows.md) |
 | Claude Desktop | The Windows MCPB manifest and the server extracted from the bundle are tested. Interactive verification remains open. |
 | Debian trixie, X11 | Xournal++ 1.3.8 (official x86_64 AppImage), Node 24.22.3. Both native rendering tests passed. Codex discovered the write tools. The GUI applied a text label to a shared public notebook. Its saved XML contained a native text element, and Undo removed it. |
 | Community Linux report | On Debian trixie, Openbox/X11, Xournal++ 1.3.5+dev (GTK4) and Node 20.19, cou645 (stemsee) reported 13/13 tests, reading handwriting with Claude Code and applying editable text. [Original report](https://github.com/xournalpp/xournalpp/discussions/7976#discussioncomment-20315163) |
