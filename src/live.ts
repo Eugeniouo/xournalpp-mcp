@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, realpath, rename, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { removeOwnLiveDirectory } from "./live-cleanup.js";
 import { Bridge } from "./bridge.js";
 import { readOptionalBounded } from "./files.js";
 import { inside } from "./config.js";
@@ -13,7 +14,7 @@ async function message(path: string, limit: number) {
 }
 
 export class LiveEditing {
-  private session?: { directory: string; file: string; root: string; bridge: Bridge; expires: number };
+  private session?: { directory: string; file: string; root: string; bridge: Bridge; expires: number; submitted?: string };
   private busy = false;
 
   constructor(private readonly directory: string, private readonly roots: string[]) {}
@@ -44,8 +45,8 @@ export class LiveEditing {
 
   async stop() {
     const previous = this.session;
+    if (previous) await removeOwnLiveDirectory(previous.directory);
     this.session = undefined;
-    if (previous) await rm(previous.directory, { recursive: true, force: true });
   }
 
   private async active() {
@@ -57,23 +58,46 @@ export class LiveEditing {
     return s;
   }
 
-  private async command(operation: string) {
+  private async command(operation: string, capture?: string) {
     const s = await this.active();
     const id = randomUUID();
     const expires = Math.min(s.expires, Math.floor(Date.now() / 1000) + 8);
     const path = join(s.directory, "command");
     await writeFile(path + ".tmp", [id, expires, operation].join("\t"), { mode: 0o600 });
     await rename(path + ".tmp", path);
-    while (Date.now() < expires * 1000) {
-      await delay(80);
-      const answer = await message(join(s.directory, "reply"), 2048);
-      if (answer.startsWith(id + "\t")) {
-        const result = answer.slice(id.length + 1);
-        if (result !== "ok") throw new Error(result);
-        return;
+    if (capture) s.submitted = capture;
+    // The native edit and its acknowledgement are separate writes. The outcome
+    // can survive even when the editor never gets to publish its reply.
+    const outcome = async () => capture ? message(join(s.directory, capture + ".outcome"), 256) : "";
+    let result: string | undefined;
+    let recorded = "";
+    try {
+      while (Date.now() < expires * 1000) {
+        await delay(80);
+        const answer = await message(join(s.directory, "reply"), 2048);
+        if (answer.startsWith(id + "\t")) result = answer.slice(id.length + 1);
+        recorded = await outcome();
+        if (recorded || result !== undefined) break;
+        if (await message(join(s.directory, "state"), 32) !== "active") {
+          if (!capture) throw new Error(rejected);
+          break;
+        }
       }
+    } catch (error) {
+      if (!capture) throw error;
+      // An unreadable mailbox after submission also leaves the result uncertain.
     }
-    throw new Error("Editor did not acknowledge the request. Inspect the page before retrying.");
+    if (capture) {
+      if (!recorded) recorded = await outcome().catch(() => "");
+      if (recorded === "applied\n") return;
+      if (recorded === "partial\n") throw new Error("The edit was interrupted. Inspect the page and use Undo for any unwanted changes.");
+      if (recorded === "rejected\n") throw new Error("The editor rejected the edit. Read the live page again.");
+      const detail = result && result !== "ok" ? " Editor: " + result : "";
+      throw new Error("Live edit outcome unknown. Inspect the page and read it again before preparing another edit." + detail);
+    }
+    if (result === "ok") return;
+    if (result) throw new Error(result);
+    throw new Error("The editor did not acknowledge the read. Check the live grant and read the page again.");
   }
 
   async read() {
@@ -85,8 +109,9 @@ export class LiveEditing {
 
   async apply(id: string, description: string, items: Item[]) {
     const s = await this.active();
+    if (s.submitted === id) throw new Error("This capture already had a live edit submitted. Inspect the page and read it again.");
     await s.bridge.prepare(id, description, items);
-    await this.command("apply:" + id);
-    return { captureId: id, status: await s.bridge.status(id) };
+    await this.command("apply:" + id, id);
+    return { captureId: id, status: "applied" };
   }
 }

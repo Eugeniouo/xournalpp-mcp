@@ -501,18 +501,21 @@ local function target(s)
     assert(state.path == s.file and state.pdf == "" and state.visible and state.layer > 0, "Select a visible layer of the authorized notebook. PDF backgrounds are unsupported in live mode.")
 end
 
-local function clear_capture(s)
+local function clear_capture(s, keep_result)
     if not s.capture then return end
     for _, suffix in ipairs({".capture",".png",".draft",".status",".outcome"}) do
-        os.remove(s.capture.base .. suffix)
+        if not keep_result or (suffix ~= ".status" and suffix ~= ".outcome") then
+            os.remove(s.capture.base .. suffix)
+        end
     end
     s.capture = nil
 end
 
 local function end_live(s)
     live = nil
+    -- A native edit may be complete while its acknowledgement is still in flight.
+    clear_capture(s, true)
     if read_file(s.dir .. "/state", 32) then atomic_write(s.dir .. "/state", "stopped") end
-    clear_capture(s)
 end
 
 local function live_tick(s)

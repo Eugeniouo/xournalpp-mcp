@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
+import { watch } from "node:fs";
 import { mkdir, readFile, rename, symlink, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import test from "node:test";
 import { LiveEditing } from "../dist/live.js";
 import { setTimeout as delay } from "node:timers/promises";
-import { fixture, id, image } from "./support.mjs";
+import { fixture, id, image, notebook } from "./support.mjs";
 
 test("a live offer belongs to one connection, root, and canonical file", { skip: process.platform !== "linux" }, async t => {
   const home = await fixture(t);
@@ -92,4 +93,36 @@ test("live commands exchange the captured image and native draft, and recheck co
     assert.rejects(client.read(), /stopped or expired/),
     replyTo("read", () => writeFile(state, "stopped")),
   ]);
+});
+
+test("an expired apply cannot replay after a late editor reply", { skip: process.platform !== "linux" }, async t => {
+  const root = await fixture(t);
+  const file = join(root, "A.xopp");
+  await notebook(file, [{ text: "Lecture" }]);
+  const client = new LiveEditing(root, [root]);
+  await client.request(file);
+  const token = await readFile(join(root, "live-invite"), "utf8");
+  const dir = join(root, "live-" + token);
+  await writeFile(join(dir, "state"), "active");
+  await writeFile(join(dir, id + ".capture"), ["1", id, 1, 200, 300, 1, "412e786f7070"].join("\t"));
+  await writeFile(join(dir, id + ".png"), image);
+  await writeFile(join(dir, "snapshot.ready"), id + "\n");
+  const watcher = watch(dir);
+  t.after(() => watcher.close());
+  const published = new Promise(resolve => watcher.on("change", (_, name) => {
+    if (name === "command") resolve();
+  }));
+  const items = [{ type: "text", at: [10, 10], text: "A", size: 12, color: "#000000" }];
+  const apply = () => client.apply(id, "Label", items);
+  const result = assert.rejects(apply(), { message: "Live edit outcome unknown. Inspect the page and read it again before preparing another edit." });
+  await published;
+  const command = await readFile(join(dir, "command"), "utf8");
+  const [request, deadline] = command.split("\t");
+  t.mock.method(Date, "now", () => Number(deadline) * 1000 + 1);
+  await result;
+  await writeFile(join(dir, id + ".outcome"), "applied\n");
+  await writeFile(join(dir, "reply"), request + "\tok");
+  await assert.rejects(apply(), { message: "This capture already had a live edit submitted. Inspect the page and read it again." });
+  assert.equal(await readFile(join(dir, "command"), "utf8"), command);
+  assert.equal(await readFile(join(dir, id + ".outcome"), "utf8"), "applied\n");
 });

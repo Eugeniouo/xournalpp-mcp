@@ -4,6 +4,7 @@ import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { configuration, registerBridge } from "./config.js";
 import { LiveEditing } from "./live.js";
+import { pruneExpiredLiveDirectories } from "./live-cleanup.js";
 import { Library } from "./notebooks.js";
 import { Editor } from "./editor.js";
 import { Bridge, captureId } from "./bridge.js";
@@ -48,6 +49,7 @@ async function main(): Promise<void> {
   const editor = new Editor(config.xournal, library);
   const bridge = new Bridge(config.bridge);
   await bridge.prune();
+  await pruneExpiredLiveDirectories(config.bridge);
   const { version } = z.object({ version: z.string() }).parse(
     JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8")),
   );

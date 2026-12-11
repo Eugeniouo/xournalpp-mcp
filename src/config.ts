@@ -1,7 +1,9 @@
-import { mkdir, realpath, stat, writeFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { link, lstat, mkdir, realpath, stat, unlink, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { delimiter, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
+import { hasFileCode, readBounded } from "./files.js";
 
 type Config = {
   roots: string[];
@@ -45,9 +47,37 @@ export async function configuration(argv: string[]): Promise<Config> {
   };
 }
 
+const marker = "xournalpp-mcp\n";
+
+async function existingMarker(directory: string, name: string): Promise<boolean> {
+  const path = join(directory, name);
+  let info;
+  try { info = await lstat(path); }
+  catch (error) {
+    if (hasFileCode(error, "ENOENT")) return false;
+    throw error;
+  }
+  if (!info.isFile() || info.size !== marker.length || !(await readBounded(path, marker.length)).equals(Buffer.from(marker))) {
+    throw new Error(`Conflicting bridge marker ${name}. Inspect the existing bridge or select a new directory.`);
+  }
+  return true;
+}
+
 export async function registerBridge(directory: string): Promise<void> {
   await mkdir(directory, { recursive: true, mode: 0o700 });
-  // The plugin can read the directory once a client or the installer initializes it.
-  await writeFile(join(directory, "protocol-v1"), "xournalpp-mcp\n", { mode: 0o600 });
-  await writeFile(join(directory, "protocol-v2"), "xournalpp-mcp\n", { mode: 0o600 });
+  const missing: string[] = [];
+  for (const name of ["protocol-v1", "protocol-v2"]) {
+    if (!await existingMarker(directory, name)) missing.push(name);
+  }
+  for (const name of missing) {
+    const temporary = join(directory, randomUUID() + ".tmp");
+    await writeFile(temporary, marker, { flag: "wx", mode: 0o600 });
+    try {
+      await link(temporary, join(directory, name));
+    } catch (error) {
+      if (!hasFileCode(error, "EEXIST") || !await existingMarker(directory, name)) throw error;
+    } finally {
+      await unlink(temporary);
+    }
+  }
 }
