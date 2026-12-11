@@ -13,7 +13,7 @@ Original SHA-256 values, checked again after the run on both the checkout files 
 - Energy: `88e432b2b916e006d43bbc67d62a974d345258c388abe846d69cf2c0bdd9a49c`
 - Circuits: `962f39e5b5f5e23533ffadb70e0f77c42b9c61a7a7494236083013992ca9dbbe`
 
-On Linux x86-64, OpenJDK 21.0.13+9, Kotlin/JVM 2.0.20, JUnit 4.13.2, Hamcrest Core 1.3 and Python 3.12.14: direct compilation exited 0; JUnit passed 78 format/XML tests (exit 0); each save, semantic comparison and hash check exited 0. The upstream Android build wrapper (`scripts/build.sh testDebugUnitTest`) exited 1 because its shared toolchain at `/data/android` was absent. The commands below exercise the upstream JVM source directly. The real-notebook test was excluded to keep the input scope to public examples and test fixtures. No native Xournal++ executable was available for a desktop rendering comparison. Android device/GUI and Windows GUI acceptance remain pending.
+On Linux x86-64, OpenJDK 21.0.13+9, Kotlin/JVM 2.0.20, JUnit 4.13.2, Hamcrest Core 1.3 and Python 3.12.14: direct compilation exited 0; JUnit passed 78 format/XML tests (exit 0); each save, semantic comparison and hash check exited 0. The upstream Android build wrapper (`scripts/build.sh testDebugUnitTest`) exited 1 because its shared toolchain at `/data/android` was absent. The commands below exercise the upstream JVM source directly. The real-notebook test was excluded to keep the input scope to public examples and test fixtures. The sections below cover Linux rendering and the published Android APK. The Linux and Android checks below complete the scope of this report. Opening and saving these notebooks in the real Windows GUI remains a separate, outstanding acceptance check for issue #10. The original Energy and Circuits files retained the SHA-256 values recorded above.
 
 ## Reproduce in Bash
 
@@ -83,4 +83,152 @@ for name in energy circuits probe; do
   python3 compare.py "$name.xopp" "$name.saved.xopp"
 done
 sha256sum -c before
+```
+
+## Linux desktop renderer
+
+Xournal++ 1.3.8 (`938bdb8d`, official x86_64 AppImage, Debian 13) produced identical pixels before and after the pinned NeXopp save on every page tested. The MCP server at `c2092b92bbcf92bda49ecf689c2f38976fbe70a7` ran on Node 24.22.3. Its two public example hashes still matched the values above. This run reused the three saved notebooks from the JVM experiment.
+
+| Notebook | Page | PNG dimensions | Pixels differing from top-left background | Pixels changed by save |
+| --- | ---: | --- | ---: | ---: |
+| Energy | 1 | 1555 × 2199 | 1,166,324 | 0 |
+| Circuits | 1 | 1555 × 2199 | 15,395 | 0 |
+| Circuits | 2 | 1555 × 2199 | 4,519 | 0 |
+| Synthetic probe | 1 | 1600 × 1600 | 25,697 | 0 |
+
+The ordered XML check above passed for all three pairs. Through MCP stdio, eight `read_page` calls returned PNGs. Page number, page count, dimensions and typed text matched for each pair. All eight direct desktop CLI exports also matched their corresponding MCP previews pixel for pixel, including alpha. The native check covers PNG rendering on Linux at the sizes shown. All comparisons and before/after input checksum checks exited 0.
+
+### Reproduce the desktop comparison
+
+Start in the isolated fixture directory from the JVM instructions, with the six notebooks and `compare.py`. Use Python 3 with Pillow (tested with 13.0.0). The pixel counts below use the same export arguments as MCP's `read_page`.
+
+```bash
+set -eu
+curl -fsSL https://github.com/xournalpp/xournalpp/releases/download/v1.3.8/xournalpp-1.3.8-x86_64.AppImage -o Xournalpp
+echo 'fda3587ace5504275a227d4013ba5da0988bac52be281d04a4040e5e1abd5682  Xournalpp' | sha256sum -c -
+chmod +x Xournalpp
+./Xournalpp --appimage-extract > /dev/null
+fixtures=$PWD
+renderer=$PWD/squashfs-root/usr/bin/xournalpp
+out=$(mktemp -d)
+sha256sum {energy,circuits,probe}{,.saved}.xopp > "$out/before"
+for name in energy circuits probe; do
+  python3 compare.py "$name.xopp" "$name.saved.xopp"
+  pages=1; width=1555
+  if [[ $name == circuits ]]; then pages=2; fi
+  if [[ $name == probe ]]; then width=1600; fi
+  for page in $(seq "$pages"); do
+    for suffix in '' .saved; do
+      "$renderer" --create-img="$out/$name$suffix-$page.png" --export-range="$page" \
+        --export-png-width="$width" "$name$suffix.xopp"
+    done
+    python3 - "$out/$name-$page.png" "$out/$name.saved-$page.png" <<'PYTHON'
+import sys
+from PIL import Image, ImageChops
+a, b = [Image.open(path).convert("RGBA") for path in sys.argv[1:]]
+assert a.size == b.size
+background = a.getpixel((0, 0))
+foreground = sum(px != background for px in a.getdata())
+changed = sum(any(px) for px in ImageChops.difference(a, b).getdata())
+print(sys.argv[1], a.size, foreground, changed)
+assert foreground and changed == 0
+PYTHON
+  done
+done
+sha256sum -c "$out/before"
+```
+
+To repeat the MCP comparison, keep the Bash variables above, build the MCP checkout at the Linux test commit, and run the following from that checkout. Use an empty notebook root containing the six test files.
+
+```bash
+mkdir "$out/notes"
+cp "$fixtures"/{energy,circuits,probe}{,.saved}.xopp "$out/notes/"
+npm ci && npm run build
+node --input-type=module - "$out" "$renderer" <<'JS'
+import assert from 'node:assert/strict';
+import { writeFileSync } from 'node:fs';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+const [dir, binary] = process.argv.slice(2);
+const client = new Client({name: 'round-trip', version: '1'});
+await client.connect(new StdioClientTransport({ command: process.execPath, args:
+  ['dist/cli.js', '--root', dir + '/notes', '--xournal', binary, '--bridge-dir', dir + '/bridge'] }));
+try {
+  for (const [name, pages] of [['energy', 1], ['circuits', 2], ['probe', 1]]) {
+    for (let page = 1; page <= pages; page++) {
+      let first;
+      for (const suffix of ['', '.saved']) {
+        const stem = name + suffix;
+        const result = await client.callTool({name: 'read_page', arguments: {notebook: '1:' + stem + '.xopp', page}});
+        const {notebook, ...metadata} = result.structuredContent;
+        assert.equal(metadata.pages, pages);
+        assert.equal(metadata.imageAvailable, true, metadata.imageError);
+        if (suffix) assert.deepEqual(metadata, first);
+        first = metadata;
+        const image = result.content.find(part => part.type === 'image');
+        assert.equal(image.mimeType, 'image/png');
+        writeFileSync(dir + '/mcp-' + stem + '-' + page + '.png', Buffer.from(image.data, 'base64'));
+      }
+    }
+  }
+} finally { await client.close(); }
+JS
+python3 - "$out" <<'PYTHON'
+from pathlib import Path
+from PIL import Image
+import sys
+files = list(Path(sys.argv[1]).glob('mcp-*.png'))
+assert len(files) == 8
+for path in files:
+    a, b = [Image.open(p).convert('RGBA') for p in (path, path.with_name(path.name[4:]))]
+    assert a.size == b.size and a.tobytes() == b.tobytes(), path
+PYTHON
+```
+
+## Android emulator and the published APK
+
+The published [NeXopp v1.0.0 APK](https://github.com/bamonroe/NeXopp/releases/tag/v1.0.0) corresponds to tag `c9adf3bbafa54d1cfc77d4bf5b1abcd0d21230ba`. It predates the JVM commit tested above. On Android 8.0 (API 26, default x86 image rev 1), the app opened public notebooks through the system file picker and saved disposable copies.
+
+On Save, the APK replaced Energy’s title `Energy` and Circuits’ title `Notebook` with `Xournal++ document - see https://xournalpp.github.io/`. Comparing the entire ordered XML after substituting just the original title gave exact semantic equality for both files. Direct Linux Xournal++ exports of the Android-saved files differed from the original previews by **0 RGBA pixels on all three pages** at 1555 × 2199. The original files retained the SHA-256 values above. This title loss occurs in the released Android app; the separately tested JVM revision preserved both titles.
+
+Before Save and after reopening each saved copy from Downloads with cleared test-app data, `adb exec-out screencap -p` captured the initial viewport at 720 × 1280 (240 dpi). The same canvas crop, Pillow box `(100, 180, 720, 1280)`, had **0 of 682,000 RGB pixels changed** for Energy and **0 of 682,000** for Circuits. This covers the visible region at the initial zoom. The Linux comparison above covers both complete Circuits pages.
+
+### Reproduce the title change
+
+Use an empty emulator Downloads folder. With Android SDK Emulator 37.3.10 and Platform Tools 37.0.3, the Linux host ran an API 26 AVD using software CPU and GPU emulation. The working launch options were `ANDROID_I_WANT_MY_TCG=yes emulator -avd Issue10 -no-window -no-audio -no-snapshot -no-boot-anim -accel off -gpu swiftshader -feature -GLDMA -memory 1536`.
+
+```bash
+set -eu
+curl -fsSL https://github.com/bamonroe/NeXopp/releases/download/v1.0.0/xopp-1.0.0.apk -o NeXopp.apk
+echo 'f2f54a7795ca27828067cc0fc6b6684b6d4096a33f98b90d2816d7b346c20ad7  NeXopp.apk' | sha256sum -c -
+adb install NeXopp.apk
+cat > title.xml <<'XML'
+<xournal creator="Xournal++" fileversion="4"><title>Keep me</title><page width="100" height="100"><background type="solid" color="#ffffffff" style="plain"/><layer/></page></xournal>
+XML
+gzip -nc title.xml > title.xopp
+for n in energy circuits title; do adb push "$n.xopp" "/sdcard/Download/$n.xopp"; done
+adb shell am start -W -n com.xopp.android/.MainActivity
+```
+
+Use **Menu → Open → Downloads** to open each file. For Energy and Circuits choose **Menu → Save**. For the minimal title fixture choose **Menu → Save As… → Original (gzip)** and save as `document.xopp` in Downloads. This changed `Keep me` to the same default title and preserved all other compared values. Pull the saved files under new local names. From the fixture directory above:
+
+```bash
+for n in energy circuits; do adb pull "/sdcard/Download/$n.xopp" "$n.android.xopp"; done
+adb pull /sdcard/Download/document.xopp title.android.xopp
+python3 - <<'PYTHON'
+import gzip, subprocess, tempfile
+from xml.etree import ElementTree as ET
+for name in ('energy', 'circuits', 'title'):
+    with gzip.open(name + '.xopp') as f:
+        original_title = ET.parse(f).findtext('title')
+    with gzip.open(name + '.android.xopp') as f:
+        saved = ET.parse(f)
+    print(name, original_title, '->', saved.findtext('title'))
+    assert saved.findtext('title') == 'Xournal++ document - see https://xournalpp.github.io/'
+    saved.find('title').text = original_title
+    with tempfile.NamedTemporaryFile() as copy:
+        with gzip.open(copy.name, 'wb') as f:
+            saved.write(f, encoding='utf-8')
+        subprocess.run(['python3', 'compare.py', name + '.xopp', copy.name], check=True)
+PYTHON
 ```
