@@ -1,4 +1,4 @@
-// Run on a dedicated X11 display with the extracted archive and a synthetic notebook.
+// Run on a dedicated CI display with the extracted archive and a synthetic notebook.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
@@ -24,8 +24,16 @@ for (let i = 0; i < separator; i++) {
 const [command, ...args] = registration.slice(separator + 1);
 const client = new Client({ name: "flatpak-acceptance", version: "1" });
 const call = (name, args = {}) => client.callTool({ name, arguments: args });
-const menu = (...items) => execFileSync("/usr/bin/python3", ["test/flatpak-ui.py", ...items], { stdio: "inherit" });
+const ui = (...args) => execFileSync("/usr/bin/python3", ["test/flatpak-ui.py", ...args], { encoding: "utf8" }).trim();
+const owner = ui("identify", "A.xopp");
+const other = ui("identify", "B.xopp");
+assert.match(owner, /^\d+$/);
+assert.match(other, /^\d+$/);
+assert.notEqual(owner, other, "A and B must belong to different running editor applications");
+const menu = (...items) => ui(owner, ...items);
 const file = join(root, "A.xopp");
+const otherFile = join(root, "B.xopp");
+const originalB = await readFile(otherFile);
 async function saved(labels) {
   menu("File", "Save");
   for (let i = 0; i < 80; i++) {
@@ -49,7 +57,12 @@ try {
   assert.equal(rendered.structuredContent?.imageAvailable, true, JSON.stringify(rendered.structuredContent));
   const grant = await call("request_live_editing", { notebook });
   assert.equal(grant.structuredContent?.file, file);
+  ui(other, "Plugin", "Xournal++ MCP: Start live editing", "OK");
+  const unapproved = await call("read_live_page");
+  assert.equal(unapproved.isError, true);
+  assert.equal(unapproved.content[0].text, "Approve Start live editing in the editor first.");
   menu("Plugin", "Xournal++ MCP: Start live editing", "Start live editing");
+  ui(other, "Plugin", "Xournal++ MCP: Stop live editing");
   let firstEditImage;
   for (let n = 1; n <= 2; n++) {
     const page = await call("read_live_page");
@@ -68,11 +81,26 @@ try {
   assert.ok(afterUndo.content.some(part => part.type === "image" && part.data === firstEditImage),
     "Undo must restore the displayed page to the revision after the first label");
   await saved(["Flatpak 1"]);
+  const savedA = await readFile(file);
+  // Switch documents inside the approving process. Focusing the other window
+  // alone would leave its peer displaying the authorized file.
+  menu("File", "New");
+  const paused = await call("read_live_page");
+  assert.equal(paused.isError, true);
+  assert.deepEqual(paused.content, [{ type: "text", text: "Live editing paused. Return to the authorized saved file." }]);
+  const wrongTarget = await call("apply_live_drawing", {
+    captureId: afterUndo.structuredContent.captureId, description: "Paused target",
+    items: [{ type: "text", at: [100, 276], text: "Must not appear" }],
+  });
+  assert.equal(wrongTarget.isError, true);
+  assert.match(wrongTarget.content[0].text, /Live editing paused\. Return to the authorized saved file\./);
   menu("Plugin", "Xournal++ MCP: Stop live editing");
   const stopped = await call("read_live_page");
   assert.equal(stopped.isError, true);
-  assert.match(stopped.content[0].text, /stopped|expired/i);
-  console.log("Two native labels, Undo, editor Stop and a saved-page render passed");
+  assert.deepEqual(stopped.content, [{ type: "text", text: "Live editing stopped or expired. Request a new grant." }]);
+  assert.deepEqual(await readFile(file), savedA);
+  assert.deepEqual(await readFile(otherFile), originalB);
+  console.log("Two distinct editors, file-scoped approval, two native labels, Undo, paused read/apply, Stop and saved notebook bytes verified");
 } finally {
   await client.close();
 }

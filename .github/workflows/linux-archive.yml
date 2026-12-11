@@ -50,6 +50,10 @@ jobs:
         run: scripts/check-linux-archive.sh artifacts/*.tar.gz "$(command -v xournalpp)"
 
   flatpak:
+    strategy:
+      fail-fast: false
+      matrix:
+        display: [x11, wayland]
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -65,9 +69,14 @@ jobs:
       - name: Install the stock Flathub editor in the runner's user profile
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y flatpak python3-pyatspi at-spi2-core xvfb
+          sudo apt-get install -y flatpak python3-pyatspi at-spi2-core xvfb weston
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
           flatpak install --user --noninteractive --no-related flathub com.github.xournalpp.xournalpp
           flatpak info com.github.xournalpp.xournalpp
       - name: Exercise the archive, live consent, two edits and Undo on X11
+        if: matrix.display == 'x11'
         run: xvfb-run -a -s '-screen 0 1280x1024x24' dbus-run-session -- scripts/check-flatpak.sh artifacts/*.tar.gz
+
+      - name: Exercise the archive and live editor on native Wayland
+        if: matrix.display == 'wayland'
+        run: xvfb-run -a -s '-screen 0 1400x1100x24' dbus-run-session -- bash scripts/check-wayland.sh artifacts/*.tar.gz
