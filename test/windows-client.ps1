@@ -29,15 +29,20 @@ $xml.settings.property.SetAttribute('value', (Get-Item $pluginPath).FullName)
 $settings = Join-Path $config 'settings.xml'
 if (Test-Path $settings) { throw 'Expected a fresh Xournal++ profile' }
 $xml.Save($settings)
-node ./setup-gemini.mjs --root $vault $editor
-Set-Location gemini-project
+Download 'https://github.com/Eugeniouo/xournalpp-mcp/releases/download/v0.4.0/xournalpp-mcp-0.4.0-win-x64.zip' "$work/current.zip" '75178b81b2893be6e84209aefde8bc66c8b2f51fe55284d23b023165624e768f'
+Expand-Archive "$work/current.zip" "$work/current"
 $env:GEMINI_CLI_HOME = "$work/gemini-home"
 $env:GEMINI_CLI_TRUSTED_FOLDERS_PATH = "$work/trusted-folders.json"
-@{ $PWD.Path = 'TRUST_FOLDER' } | ConvertTo-Json | Set-Content $env:GEMINI_CLI_TRUSTED_FOLDERS_PATH
 $env:NO_COLOR = '1'
-$output = npm.cmd exec --yes --package=@google/gemini-cli@0.73.0 -- gemini mcp list 2>&1 | Out-String
-Write-Output $output
-if (($output -replace '\x1b\[[0-9;]*m','') -notmatch '(?im)xournalpp:.*\bConnected\b') { throw 'Gemini did not connect' }
+foreach ($package in @("$work/current", "$work/package")) {
+    Set-Location $package
+    node ./setup-gemini.mjs --root $vault $editor
+    Set-Location gemini-project
+    @{ $PWD.Path = 'TRUST_FOLDER' } | ConvertTo-Json | Set-Content $env:GEMINI_CLI_TRUSTED_FOLDERS_PATH
+    $output = npm.cmd exec --yes --package=@google/gemini-cli@0.73.0 -- gemini mcp list 2>&1 | Out-String
+    Write-Output $output
+    if (($output -replace '\x1b\[[0-9;]*m','') -notmatch '(?im)xournalpp:.*\bConnected\b') { throw "Gemini did not connect: $package" }
+}
 
 $plugin = (New-Item -ItemType Directory -Force "$vault/.obsidian/plugins/xournalpp").FullName
 $source = 'https://github.com/jonjampen/obsidian-xournalpp/releases/download/1.2.1'

@@ -4,9 +4,10 @@ import os
 from pathlib import Path
 import re
 import sys
-from time import monotonic, sleep
+from time import sleep
 from xml.etree import ElementTree
 
+import win32gui
 import pytesseract
 from pywinauto import Desktop, mouse
 from pywinauto.keyboard import send_keys
@@ -22,7 +23,8 @@ def words(image):
 
 def locate(tokens, phrase):
     needed = phrase.lower().split()
-    for i, (_, x, y) in enumerate(tokens):
+    for i in reversed(range(len(tokens))):
+        _, x, y = tokens[i]
         if [word for word, _, _ in tokens[i:i + len(needed)]] == needed:
             return int(x), int(y)
     return None
@@ -67,7 +69,7 @@ def run(action, vault, artifacts):
     click(window, "plugin", artifacts)
     click(window, "share current page" if action == "share" else "insert prepared page", artifacts)
     # GTK dialogs can have a separate HWND or be transient over the editor.
-    foreground = desktop.get_active()
+    foreground = desktop.window(handle=win32gui.GetForegroundWindow())
     if foreground.process_id() != window.process_id():
         raise RuntimeError("Unexpected foreground application")
     if action == "share":
@@ -76,7 +78,7 @@ def run(action, vault, artifacts):
         foreground.capture_as_image().save(artifacts / "insert-confirmation.png")
         click(foreground, "cancel" if action == "cancel" else "insert", artifacts, "page 2")
         if action == "insert":
-            click(desktop.get_active(), "ok", artifacts, "page inserted")
+            click(desktop.window(handle=win32gui.GetForegroundWindow()), "ok", artifacts, "page inserted")
             window.set_focus()
             send_keys("^s")
 

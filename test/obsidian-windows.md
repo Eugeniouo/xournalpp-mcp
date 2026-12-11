@@ -15,6 +15,6 @@ Run `python3 test/check-obsidian-export.py /path/to/xournalpp` with Poppler's pd
 
 ## Reproduce the Windows client check
 
-Run **Actions → Windows client acceptance → Run workflow** on a branch containing the workflow, or open a PR that changes the harness. The job uses a disposable GitHub-hosted Windows x64 machine. It downloads the public 0.3.0 ZIP, adds the Gemini setup helper as described in the README, installs the shipped Lua files and limits the server to a new synthetic vault. It checks connectivity with Gemini CLI 0.73.0, then uses the official MCP SDK to create a notebook and read back the text and the native PNG.
+Run **Actions → Windows client acceptance → Run workflow** on a branch containing the workflow, or open a PR that changes the harness. The job uses a disposable GitHub-hosted Windows x64 machine. It checks the bundled helper in the public 0.4.0 ZIP for #13. For the #8 version matrix, it adds the checkout helper to a separate 0.3.0 release ZIP, installs its Lua files and limits the server to a new synthetic vault. It checks connectivity with Gemini CLI 0.73.0, then uses the official MCP SDK to create a notebook and read back the text and the native PNG.
 
 The vault contains one Markdown embed. Obsidian 1.15.1 opens it with Xournalpp 1.2.1 and automatic export enabled. A successful job attaches the rendered embed after checking its text, page count and red ink. Use the six manual checkpoints above for authenticated chat, live sharing, cancellation, insertion, Undo and refresh of an already open embed.
