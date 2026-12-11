@@ -32,8 +32,20 @@ jobs:
           $env:MCP_PROBE_DIRECTORY = $dir
           New-Item -Type Directory "$dir/root" | Out-Null
           New-Item -Type Junction "$dir/alias" -Target "$dir/root" | Out-Null
-          Copy-Item examples/circuits.xopp "$dir/測試.xopp"
-          Start-Process $exe -ArgumentList ('"{0}"' -f "$dir/測試.xopp")
-          for ($i = 0; $i -lt 30 -and !(Test-Path "$dir/runtime.txt"); $i++) { Start-Sleep -Seconds 1 }
-          Start-Sleep -Seconds 3
-          Get-Content "$dir/runtime.txt"
+          foreach ($case in @('ascii','unicode')) {
+            $env:MCP_PROBE_CASE = $case
+            $name = if ($case -eq 'ascii') { 'Circuits.xopp' } else { '測試.xopp' }
+            $path = Join-Path $dir $name
+            Copy-Item examples/circuits.xopp $path
+            Start-Process $exe -ArgumentList ('"{0}"' -f $path)
+            $report = "$dir/$case.txt"
+            for ($i=0; $i -lt 35; $i++) {
+              if ((Test-Path $report) -and (Select-String -Path $report -Pattern '^document_hex ' -Quiet)) { break }
+              Start-Sleep -Seconds 1
+            }
+            Get-Process xournalpp -ErrorAction SilentlyContinue | Select-Object Id, MainWindowTitle, Responding
+            Get-Content $report
+            Write-Host "Expected UTF-8 filename: $([Convert]::ToHexString([Text.Encoding]::UTF8.GetBytes($path)))"
+            Get-Process xournalpp -ErrorAction SilentlyContinue | Stop-Process
+            Start-Sleep -Seconds 2
+          }

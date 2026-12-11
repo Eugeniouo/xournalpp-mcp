@@ -2,7 +2,7 @@
 local dir = assert(os.getenv("MCP_PROBE_DIRECTORY"))
 local function record(key, inspect)
     local ok, value = pcall(inspect)
-    local f = assert(io.open(dir .. "/runtime.txt", "ab"))
+    local f = assert(io.open(dir .. "/" .. os.getenv("MCP_PROBE_CASE") .. ".txt", "ab"))
     f:write(key, " ", tostring(ok), " ", tostring(value), "\n")
     f:close()
     if ok then return value end
@@ -17,7 +17,7 @@ function initUi()
             f:close()
         end
         local ok, message = os.rename(dir .. "/source", dir .. "/destination")
-        return ok or message
+        return tostring(ok) .. ", " .. tostring(message)
     end)
     record("unicode_lua_open", function()
         local f = assert(io.open(dir .. "/測試.xopp", "rb")); f:close(); return true
@@ -31,7 +31,11 @@ function initUi()
         record("uuid", function() return glib.uuid_string_random() end)
         record("timeout", function()
             return glib.timeout_add(0, 500, function()
-                record("document", function() return app.getDocumentStructure().xoppFilename end)
+                record("timer_fired", function() return true end)
+                record("document_hex", function()
+                    local name = assert(app.getDocumentStructure().xoppFilename)
+                    return (name:gsub(".", function(c) return ("%02x"):format(c:byte()) end))
+                end)
                 return false
             end)
         end)
