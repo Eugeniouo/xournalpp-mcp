@@ -7,12 +7,12 @@
     "url": "https://github.com/Eugeniouo/xournalpp-mcp",
     "source": "github"
   },
-  "version": "0.4.0",
+  "version": "0.5.0",
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/Eugeniouo/xournalpp-mcp/releases/download/v0.4.0/xournalpp-mcp-0.4.0-win-x64.mcpb",
-      "fileSha256": "0a0645619c1be1860dc249f730f2f646d1db42e6d46910e80818b79a5baa5f8b",
+      "identifier": "https://github.com/Eugeniouo/xournalpp-mcp/releases/download/v0.5.0/xournalpp-mcp-0.5.0-win-x64.mcpb",
+      "fileSha256": "431f3f4c165759204b9e42fe455da0359d46e939cf63992ed47c4e6c85e8d8ed",
       "transport": {
         "type": "stdio"
       }
