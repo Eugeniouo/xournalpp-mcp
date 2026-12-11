@@ -108,6 +108,7 @@ curl -fsSL https://github.com/xournalpp/xournalpp/releases/download/v1.3.8/xourn
 echo 'fda3587ace5504275a227d4013ba5da0988bac52be281d04a4040e5e1abd5682  Xournalpp' | sha256sum -c -
 chmod +x Xournalpp
 ./Xournalpp --appimage-extract > /dev/null
+fixtures=$PWD
 renderer=$PWD/squashfs-root/usr/bin/xournalpp
 out=$(mktemp -d)
 sha256sum {energy,circuits,probe}{,.saved}.xopp > "$out/before"
@@ -135,4 +136,51 @@ PYTHON
   done
 done
 sha256sum -c "$out/before"
+```
+
+To repeat the MCP comparison, keep the Bash variables above, build the MCP checkout at the Linux test commit, and run the following from that checkout. Use an empty notebook root containing the six test files.
+
+```bash
+mkdir "$out/notes"
+cp "$fixtures"/{energy,circuits,probe}{,.saved}.xopp "$out/notes/"
+npm ci && npm run build
+node --input-type=module - "$out" "$renderer" <<'JS'
+import assert from 'node:assert/strict';
+import { writeFileSync } from 'node:fs';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+const [dir, binary] = process.argv.slice(2);
+const client = new Client({name: 'round-trip', version: '1'});
+await client.connect(new StdioClientTransport({ command: process.execPath, args:
+  ['dist/cli.js', '--root', dir + '/notes', '--xournal', binary, '--bridge-dir', dir + '/bridge'] }));
+try {
+  for (const [name, pages] of [['energy', 1], ['circuits', 2], ['probe', 1]]) {
+    for (let page = 1; page <= pages; page++) {
+      let first;
+      for (const suffix of ['', '.saved']) {
+        const stem = name + suffix;
+        const result = await client.callTool({name: 'read_page', arguments: {notebook: '1:' + stem + '.xopp', page}});
+        const {notebook, ...metadata} = result.structuredContent;
+        assert.equal(metadata.pages, pages);
+        assert.equal(metadata.imageAvailable, true, metadata.imageError);
+        if (suffix) assert.deepEqual(metadata, first);
+        first = metadata;
+        const image = result.content.find(part => part.type === 'image');
+        assert.equal(image.mimeType, 'image/png');
+        writeFileSync(dir + '/mcp-' + stem + '-' + page + '.png', Buffer.from(image.data, 'base64'));
+      }
+    }
+  }
+} finally { await client.close(); }
+JS
+python3 - "$out" <<'PYTHON'
+from pathlib import Path
+from PIL import Image
+import sys
+files = list(Path(sys.argv[1]).glob('mcp-*.png'))
+assert len(files) == 8
+for path in files:
+    a, b = [Image.open(p).convert('RGBA') for p in (path, path.with_name(path.name[4:]))]
+    assert a.size == b.size and a.tobytes() == b.tobytes(), path
+PYTHON
 ```
