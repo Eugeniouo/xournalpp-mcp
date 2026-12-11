@@ -1,0 +1,115 @@
+name: Windows live editor runtime
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/windows-live-runtime.yml'
+      - 'test/windows-live/**'
+      - 'test/flatpak-live.mjs'
+      - 'plugin/XournalppMcp/**'
+      - 'src/live*.ts'
+      - 'src/cli.ts'
+      - 'scripts/install-plugin.ps1'
+permissions:
+  contents: read
+jobs:
+  runtime:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Probe the released Windows GTK editor
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = "$env:RUNNER_TEMP/editor.zip"
+          Invoke-WebRequest 'https://github.com/xournalpp/xournalpp/releases/download/v1.3.8/xournalpp-1.3.8-windows-portable-AMD64.zip' -OutFile $zip
+          if ((Get-FileHash $zip).Hash -ne 'ed85dc5765c2cea8b3f3d224bbda1dd454f197c4c938ecd939f3d922daae488d') { throw 'Unexpected editor archive' }
+          Expand-Archive $zip "$env:RUNNER_TEMP/editor"
+          $exe = (Get-ChildItem "$env:RUNNER_TEMP/editor" -Recurse -Filter xournalpp-wrapper.exe).FullName
+          $config = "$env:LOCALAPPDATA/xournalpp"
+          $plugin = (New-Item -Type Directory "$config/plugins/RuntimeProbe" -Force).FullName
+          Copy-Item plugin/XournalppMcp/plugin.ini $plugin
+          Copy-Item test/windows-live/probe.lua "$plugin/main.lua"
+          $settings = [xml]'<settings><property name="pluginEnabled" value=""/></settings>'
+          $settings.settings.property.SetAttribute('value',$plugin)
+          $settings.Save("$config/settings.xml")
+          $dir = (New-Item -Type Directory "$env:RUNNER_TEMP/path-test").FullName
+          $env:MCP_PROBE_DIRECTORY = $dir
+          New-Item -Type Directory "$dir/root" | Out-Null
+          New-Item -Type Junction "$dir/alias" -Target "$dir/root" | Out-Null
+          Copy-Item examples/circuits.xopp "$dir/測試.xopp"
+          foreach ($case in @('ascii','unicode')) {
+            $env:MCP_PROBE_CASE = $case
+            $name = if ($case -eq 'ascii') { 'Circuits.xopp' } else { '測試.xopp' }
+            $path = Join-Path $dir $name
+            Copy-Item examples/circuits.xopp $path
+            Start-Process $exe -ArgumentList ('"{0}"' -f $path)
+            $report = "$dir/$case.txt"
+            for ($i=0; $i -lt 35; $i++) {
+              if ((Test-Path $report) -and (Select-String -Path $report -Pattern '^document_hex ' -Quiet)) { break }
+              Start-Sleep -Seconds 1
+            }
+            Get-Process xournalpp -ErrorAction SilentlyContinue | Select-Object Id, MainWindowTitle, Responding
+            Get-Content $report
+            $expected = [Convert]::ToHexString([Text.Encoding]::UTF8.GetBytes($path))
+            if (!(Select-String -Path $report -SimpleMatch "document_hex true $expected" -Quiet)) { throw 'Document path bytes differ' }
+            if (!(Select-String -Path $report -SimpleMatch 'gio_info_alias true true, tag=2684354563' -Quiet)) { throw 'GIO did not identify junction' }
+            Write-Host "Expected UTF-8 filename: $([Convert]::ToHexString([Text.Encoding]::UTF8.GetBytes($path)))"
+            Get-Process xournalpp -ErrorAction SilentlyContinue | Stop-Process
+            Start-Sleep -Seconds 2
+          }
+
+      - name: Exercise the packaged plugin on the interactive Windows desktop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          Remove-Item -LiteralPath "$env:LOCALAPPDATA/xournalpp/plugins/RuntimeProbe" -Recurse
+          npm.cmd ci
+          ./scripts/package.ps1
+          $package = "$env:RUNNER_TEMP/live-package"
+          Expand-Archive (Get-Item artifacts/*.zip).FullName $package
+          & "$package/install-plugin.ps1"
+          & "$package/install-plugin.ps1"
+          $exe = (Get-ChildItem "$env:RUNNER_TEMP/editor" -Recurse -Filter xournalpp-wrapper.exe).FullName
+          $config = "$env:LOCALAPPDATA/xournalpp"
+          $settings = [xml]'<settings><property name="pluginEnabled" value=""/></settings>'
+          $settings.settings.property.SetAttribute('value',(Get-Item "$config/plugins/XournalppMcp").FullName)
+          $settings.Save("$config/settings.xml")
+          $env:LIVE_TEST_NOTES = (New-Item -Type Directory "$env:RUNNER_TEMP/Live 測試").FullName
+          $env:XOURNALPP_MCP_BRIDGE = (New-Item -Type Directory "$env:RUNNER_TEMP/live-bridge").FullName
+          foreach ($n in @('A','B')) {
+            Copy-Item examples/circuits.xopp "$env:LIVE_TEST_NOTES/$n.xopp"
+          }
+          New-Item -Type Directory "$env:LIVE_TEST_NOTES/other" | Out-Null
+          Copy-Item "$env:LIVE_TEST_NOTES/B.xopp" "$env:LIVE_TEST_NOTES/other/A.xopp"
+          python -m pip install pywinauto==0.6.9 Pillow==11.3.0 pytesseract==0.3.13
+          if (!(Test-Path "$env:ProgramFiles/Tesseract-OCR/tesseract.exe")) { choco install tesseract --yes --no-progress }
+          $env:PATH = "$env:ProgramFiles/Tesseract-OCR;" + $env:PATH
+          foreach ($n in @('A','B')) {
+            Start-Process $exe -ArgumentList ('"{0}"' -f (Join-Path $env:LIVE_TEST_NOTES "$n.xopp"))
+            Start-Sleep -Seconds 2
+          }
+          Push-Location $package
+          node setup-gemini.mjs --root $env:LIVE_TEST_NOTES $exe
+          $registration = (Get-Content -Raw gemini-project/.gemini/settings.json | ConvertFrom-Json).mcpServers.xournalpp
+          Pop-Location
+          $serverArgs = $registration.args
+          node test/flatpak-live.mjs $package $env:LIVE_TEST_NOTES -- $registration.command @serverArgs
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: synthetic-live-edits
+          path: live-evidence/
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: synthetic-live-checkpoint
+          path: live-checkpoint.png
+          if-no-files-found: ignore
+          retention-days: 1

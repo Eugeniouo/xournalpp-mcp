@@ -45,7 +45,7 @@ async function main(): Promise<void> {
   const config = await configuration(args);
   await registerBridge(config.bridge);
   const library = new Library(config.roots);
-  const live = new LiveEditing(config.bridge, config.roots);
+  const live = new LiveEditing(config.bridge, config.roots, "stdio");
   const editor = new Editor(config.xournal, library);
   const bridge = new Bridge(config.bridge);
   await bridge.prune();
@@ -104,7 +104,7 @@ async function main(): Promise<void> {
     return reply({ notebook: id, page: number, status: "launched" });
   }));
   server.registerTool("request_live_editing", {
-    description: "Request a 15-minute grant for one saved notebook on Linux. The user approves once in the editor.",
+    description: "Request a 15-minute grant for one saved notebook on a supported local editor. The user approves once in the editor.",
     inputSchema: { notebook }, annotations: localEffect,
   }, ({ notebook: id }) => tool(() => live.exclusive(async () => {
     const file = await library.resolveNotebookPath(id);

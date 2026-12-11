@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { lstat, mkdtemp, readdir, rename, rmdir, unlink } from "node:fs/promises";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { hasFileCode, readBounded } from "./files.js";
@@ -43,12 +44,15 @@ async function cleanDirectory(directory: string, expiryCutoff?: number) {
 }
 
 export async function removeOwnLiveDirectory(directory: string): Promise<void> {
-  const retired = await mkdtemp(join(dirname(directory), "retired-" + basename(directory) + "-"));
+  const prefix = join(dirname(directory), "retired-" + basename(directory) + "-");
+  // Windows can rename a directory only to a destination that does not exist.
+  const windows = process.platform === "win32";
+  const retired = windows ? prefix + randomBytes(3).toString("hex") : await mkdtemp(prefix);
   try {
     // All editor operations, including a pending offer claim, address the old path.
     await rename(directory, retired);
   } catch (error) {
-    await rmdir(retired);
+    if (!windows) await rmdir(retired);
     if (hasFileCode(error, "ENOENT")) return;
     throw error;
   }
@@ -56,7 +60,7 @@ export async function removeOwnLiveDirectory(directory: string): Promise<void> {
 }
 
 export async function pruneExpiredLiveDirectories(bridge: string): Promise<void> {
-  if (process.platform !== "linux") return;
+  if (process.platform !== "linux" && process.platform !== "win32") return;
   // Allow a handler already in flight to publish its final outcome.
   const cutoff = Date.now() - 60_000;
   for (const entry of await readdir(bridge, { withFileTypes: true })) {
