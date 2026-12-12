@@ -1,0 +1,28 @@
+{
+  "notebook": "mixed-notes.xopp",
+  "pages": [
+    {"page": 1, "ink": ["PEN NET", "TEN PEN"], "typed": ["CONTROL ALPHA"], "other_ink": "arrow and V=I"},
+    {"page": 2, "ink": ["NET MAP", "OHM TEN"], "typed": ["VOLTAGE INDEX"], "other_ink": "triangle, arrow and formula"},
+    {"page": 3, "ink": ["MAP PEN", "loop"], "typed": ["LEGEND BETA"], "other_ink": "arrow and graph"}
+  ],
+  "queries": {
+    "pen": [1, 3],
+    "net": [1, 2],
+    "ten": [1, 2],
+    "map": [2, 3],
+    "ohm": [2],
+    "loop": [3],
+    "control": [1],
+    "alpha": [1],
+    "voltage": [2],
+    "index": [2],
+    "legend": [3],
+    "beta": [3],
+    "ghost": [],
+    "planet": [],
+    "pot": [],
+    "hen": [],
+    "red": [],
+    "rat": []
+  }
+}
