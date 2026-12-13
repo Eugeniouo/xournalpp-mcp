@@ -1,0 +1,1833 @@
+{
+  "indra_version": "1.2.0",
+  "onnxruntime_version": "1.32.0",
+  "tesseract_version": "tesseract 5.5.0",
+  "cpu_threads": 2,
+  "indra_startup": {
+    "wall_s": 3.4196349860000055,
+    "cpu_s": 11.688312956
+  },
+  "metrics": {
+    "ru": {
+      "tesseract": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 27,
+        "precision": null,
+        "recall": 0.0,
+        "exact_queries": 6,
+        "queries": 24,
+        "negative_query_false_pairs": 0,
+        "failed_pages": [],
+        "blank_pages": [
+          "ru-01",
+          "ru-02",
+          "ru-03",
+          "ru-05"
+        ],
+        "wall_s_total": 6.134382549000065,
+        "cpu_s_total": 5.9589989999999995,
+        "wall_s_median": 0.721606168500017,
+        "rows": {
+          "космос": {
+            "expected": [
+              "ru-01",
+              "ru-02"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "ru-01",
+              "ru-02"
+            ]
+          },
+          "колонию": {
+            "expected": [
+              "ru-01"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "ru-01"
+            ]
+          },
+          "винтовку": {
+            "expected": [
+              "ru-02"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "ru-02"
+            ]
+          },
+          "фильтр": {
+            "expected": [
+              "ru-03"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "ru-03"
+            ]
+          },
+          "кислорода": {
+            "expected": [
+              "ru-03"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "ru-03"
+            ]
+          },
+          "диспетчер": {
+            "expected": [
+              "ru-04"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "ru-04"
+            ]
+          },
+          "атмосфера": {
+            "expected": [
+              "ru-04"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "ru-04"
+            ]
+          },
+          "лошадь": {
+            "expected": [
+              "ru-05"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "ru-05"
+            ]
+          },
+          "диктант": {
+            "expected": [
+              "ru-05",
+              "ru-06",
+              "ru-07",
+              "ru-08"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "ru-05",
+              "ru-06",
+              "ru-07",
+              "ru-08"
+            ]
+          },
+          "осень": {
+            "expected": [
+              "ru-06"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "ru-06"
+            ]
+          },
+          "деревья": {
+            "expected": [
+              "ru-06"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "ru-06"
+            ]
+          },
+          "пушок": {
+            "expected": [
+              "ru-07"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "ru-07"
+            ]
+          },
+          "краски": {
+            "expected": [
+              "ru-06",
+              "ru-07"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "ru-06",
+              "ru-07"
+            ]
+          },
+          "лыжах": {
+            "expected": [
+              "ru-08"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "ru-08"
+            ]
+          },
+          "снега": {
+            "expected": [
+              "ru-08"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "ru-08"
+            ]
+          },
+          "работа": {
+            "expected": [
+              "ru-05",
+              "ru-06",
+              "ru-08"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "ru-05",
+              "ru-06",
+              "ru-08"
+            ]
+          },
+          "больше": {
+            "expected": [
+              "ru-01",
+              "ru-02"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "ru-01",
+              "ru-02"
+            ]
+          },
+          "летом": {
+            "expected": [
+              "ru-05",
+              "ru-07"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "ru-05",
+              "ru-07"
+            ]
+          },
+          "калькулятор": {
+            "expected": [],
+            "actual": [],
+            "false": [],
+            "missed": []
+          },
+          "пингвин": {
+            "expected": [],
+            "actual": [],
+            "false": [],
+            "missed": []
+          },
+          "паровоз": {
+            "expected": [],
+            "actual": [],
+            "false": [],
+            "missed": []
+          },
+          "микроскоп": {
+            "expected": [],
+            "actual": [],
+            "false": [],
+            "missed": []
+          },
+          "гиппопотам": {
+            "expected": [],
+            "actual": [],
+            "false": [],
+            "missed": []
+          },
+          "экскаватор": {
+            "expected": [],
+            "actual": [],
+            "false": [],
+            "missed": []
+          }
+        }
+      },
+      "indra": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 27,
+        "precision": null,
+        "recall": 0.0,
+        "exact_queries": 6,
+        "queries": 24,
+        "negative_query_false_pairs": 0,
+        "failed_pages": [],
+        "blank_pages": [],
+        "wall_s_total": 13.403428477999967,
+        "cpu_s_total": 47.58937804199999,
+        "wall_s_median": 1.6685081604999823,
+        "rows": {
+          "космос": {
+            "expected": [
+              "ru-01",
+              "ru-02"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "ru-01",
+              "ru-02"
+            ]
+          },
+          "колонию": {
+            "expected": [
+              "ru-01"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "ru-01"
+            ]
+          },
+          "винтовку": {
+            "expected": [
+              "ru-02"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "ru-02"
+            ]
+          },
+          "фильтр": {
+            "expected": [
+              "ru-03"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "ru-03"
+            ]
+          },
+          "кислорода": {
+            "expected": [
+              "ru-03"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "ru-03"
+            ]
+          },
+          "диспетчер": {
+            "expected": [
+              "ru-04"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "ru-04"
+            ]
+          },
+          "атмосфера": {
+            "expected": [
+              "ru-04"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "ru-04"
+            ]
+          },
+          "лошадь": {
+            "expected": [
+              "ru-05"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "ru-05"
+            ]
+          },
+          "диктант": {
+            "expected": [
+              "ru-05",
+              "ru-06",
+              "ru-07",
+              "ru-08"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "ru-05",
+              "ru-06",
+              "ru-07",
+              "ru-08"
+            ]
+          },
+          "осень": {
+            "expected": [
+              "ru-06"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "ru-06"
+            ]
+          },
+          "деревья": {
+            "expected": [
+              "ru-06"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "ru-06"
+            ]
+          },
+          "пушок": {
+            "expected": [
+              "ru-07"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "ru-07"
+            ]
+          },
+          "краски": {
+            "expected": [
+              "ru-06",
+              "ru-07"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "ru-06",
+              "ru-07"
+            ]
+          },
+          "лыжах": {
+            "expected": [
+              "ru-08"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "ru-08"
+            ]
+          },
+          "снега": {
+            "expected": [
+              "ru-08"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "ru-08"
+            ]
+          },
+          "работа": {
+            "expected": [
+              "ru-05",
+              "ru-06",
+              "ru-08"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "ru-05",
+              "ru-06",
+              "ru-08"
+            ]
+          },
+          "больше": {
+            "expected": [
+              "ru-01",
+              "ru-02"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "ru-01",
+              "ru-02"
+            ]
+          },
+          "летом": {
+            "expected": [
+              "ru-05",
+              "ru-07"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "ru-05",
+              "ru-07"
+            ]
+          },
+          "калькулятор": {
+            "expected": [],
+            "actual": [],
+            "false": [],
+            "missed": []
+          },
+          "пингвин": {
+            "expected": [],
+            "actual": [],
+            "false": [],
+            "missed": []
+          },
+          "паровоз": {
+            "expected": [],
+            "actual": [],
+            "false": [],
+            "missed": []
+          },
+          "микроскоп": {
+            "expected": [],
+            "actual": [],
+            "false": [],
+            "missed": []
+          },
+          "гиппопотам": {
+            "expected": [],
+            "actual": [],
+            "false": [],
+            "missed": []
+          },
+          "экскаватор": {
+            "expected": [],
+            "actual": [],
+            "false": [],
+            "missed": []
+          }
+        }
+      }
+    },
+    "en": {
+      "tesseract": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 26,
+        "precision": 1.0,
+        "recall": 0.13333333333333333,
+        "exact_queries": 8,
+        "queries": 31,
+        "negative_query_false_pairs": 0,
+        "failed_pages": [],
+        "blank_pages": [
+          "en-08",
+          "en-12",
+          "en-14",
+          "en-15"
+        ],
+        "wall_s_total": 31.11381851400006,
+        "cpu_s_total": 25.387790000000003,
+        "wall_s_median": 1.1923032895000176,
+        "rows": {
+          "writing": {
+            "expected": [
+              "en-01"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "en-01"
+            ]
+          },
+          "business": {
+            "expected": [
+              "en-01",
+              "en-11"
+            ],
+            "actual": [
+              "en-11"
+            ],
+            "false": [],
+            "missed": [
+              "en-01"
+            ]
+          },
+          "methods": {
+            "expected": [
+              "en-02"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "en-02"
+            ]
+          },
+          "awesome": {
+            "expected": [
+              "en-03"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "en-03"
+            ]
+          },
+          "spirit": {
+            "expected": [
+              "en-04"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "en-04"
+            ]
+          },
+          "hardship": {
+            "expected": [
+              "en-05"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "en-05"
+            ]
+          },
+          "liberty": {
+            "expected": [
+              "en-04",
+              "en-06"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "en-04",
+              "en-06"
+            ]
+          },
+          "programming": {
+            "expected": [
+              "en-07"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "en-07"
+            ]
+          },
+          "injunctions": {
+            "expected": [
+              "en-08"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "en-08"
+            ]
+          },
+          "length": {
+            "expected": [
+              "en-09"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "en-09"
+            ]
+          },
+          "artist": {
+            "expected": [
+              "en-10"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "en-10"
+            ]
+          },
+          "resources": {
+            "expected": [
+              "en-11"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "en-11"
+            ]
+          },
+          "spaghetti": {
+            "expected": [
+              "en-13"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "en-13"
+            ]
+          },
+          "management": {
+            "expected": [
+              "en-14"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "en-14"
+            ]
+          },
+          "schools": {
+            "expected": [
+              "en-15"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "en-15"
+            ]
+          },
+          "proposal": {
+            "expected": [
+              "en-16"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "en-16"
+            ]
+          },
+          "fields": {
+            "expected": [
+              "en-17"
+            ],
+            "actual": [
+              "en-17"
+            ],
+            "false": [],
+            "missed": []
+          },
+          "repository": {
+            "expected": [
+              "en-18"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "en-18"
+            ]
+          },
+          "ocean": {
+            "expected": [
+              "en-19"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "en-19"
+            ]
+          },
+          "connectors": {
+            "expected": [
+              "en-20"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "en-20"
+            ]
+          },
+          "wisdom": {
+            "expected": [
+              "en-21"
+            ],
+            "actual": [
+              "en-21"
+            ],
+            "false": [],
+            "missed": []
+          },
+          "computer": {
+            "expected": [
+              "en-20",
+              "en-22",
+              "en-23"
+            ],
+            "actual": [
+              "en-23"
+            ],
+            "false": [],
+            "missed": [
+              "en-20",
+              "en-22"
+            ]
+          },
+          "security": {
+            "expected": [
+              "en-23"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "en-23"
+            ]
+          },
+          "opportunities": {
+            "expected": [
+              "en-24"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "en-24"
+            ]
+          },
+          "information": {
+            "expected": [
+              "en-18",
+              "en-23"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "en-18",
+              "en-23"
+            ]
+          },
+          "microscope": {
+            "expected": [],
+            "actual": [],
+            "false": [],
+            "missed": []
+          },
+          "volcano": {
+            "expected": [],
+            "actual": [],
+            "false": [],
+            "missed": []
+          },
+          "zebra": {
+            "expected": [],
+            "actual": [],
+            "false": [],
+            "missed": []
+          },
+          "telescope": {
+            "expected": [],
+            "actual": [],
+            "false": [],
+            "missed": []
+          },
+          "quartz": {
+            "expected": [],
+            "actual": [],
+            "false": [],
+            "missed": []
+          },
+          "submarine": {
+            "expected": [],
+            "actual": [],
+            "false": [],
+            "missed": []
+          }
+        }
+      },
+      "indra": {
+        "tp": 22,
+        "fp": 0,
+        "fn": 8,
+        "precision": 1.0,
+        "recall": 0.7333333333333333,
+        "exact_queries": 23,
+        "queries": 31,
+        "negative_query_false_pairs": 0,
+        "failed_pages": [],
+        "blank_pages": [],
+        "wall_s_total": 16.436764127000004,
+        "cpu_s_total": 58.714397313999996,
+        "wall_s_median": 0.607805980500018,
+        "rows": {
+          "writing": {
+            "expected": [
+              "en-01"
+            ],
+            "actual": [
+              "en-01"
+            ],
+            "false": [],
+            "missed": []
+          },
+          "business": {
+            "expected": [
+              "en-01",
+              "en-11"
+            ],
+            "actual": [
+              "en-01",
+              "en-11"
+            ],
+            "false": [],
+            "missed": []
+          },
+          "methods": {
+            "expected": [
+              "en-02"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "en-02"
+            ]
+          },
+          "awesome": {
+            "expected": [
+              "en-03"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "en-03"
+            ]
+          },
+          "spirit": {
+            "expected": [
+              "en-04"
+            ],
+            "actual": [
+              "en-04"
+            ],
+            "false": [],
+            "missed": []
+          },
+          "hardship": {
+            "expected": [
+              "en-05"
+            ],
+            "actual": [
+              "en-05"
+            ],
+            "false": [],
+            "missed": []
+          },
+          "liberty": {
+            "expected": [
+              "en-04",
+              "en-06"
+            ],
+            "actual": [
+              "en-04",
+              "en-06"
+            ],
+            "false": [],
+            "missed": []
+          },
+          "programming": {
+            "expected": [
+              "en-07"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "en-07"
+            ]
+          },
+          "injunctions": {
+            "expected": [
+              "en-08"
+            ],
+            "actual": [
+              "en-08"
+            ],
+            "false": [],
+            "missed": []
+          },
+          "length": {
+            "expected": [
+              "en-09"
+            ],
+            "actual": [
+              "en-09"
+            ],
+            "false": [],
+            "missed": []
+          },
+          "artist": {
+            "expected": [
+              "en-10"
+            ],
+            "actual": [
+              "en-10"
+            ],
+            "false": [],
+            "missed": []
+          },
+          "resources": {
+            "expected": [
+              "en-11"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "en-11"
+            ]
+          },
+          "spaghetti": {
+            "expected": [
+              "en-13"
+            ],
+            "actual": [
+              "en-13"
+            ],
+            "false": [],
+            "missed": []
+          },
+          "management": {
+            "expected": [
+              "en-14"
+            ],
+            "actual": [
+              "en-14"
+            ],
+            "false": [],
+            "missed": []
+          },
+          "schools": {
+            "expected": [
+              "en-15"
+            ],
+            "actual": [
+              "en-15"
+            ],
+            "false": [],
+            "missed": []
+          },
+          "proposal": {
+            "expected": [
+              "en-16"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "en-16"
+            ]
+          },
+          "fields": {
+            "expected": [
+              "en-17"
+            ],
+            "actual": [
+              "en-17"
+            ],
+            "false": [],
+            "missed": []
+          },
+          "repository": {
+            "expected": [
+              "en-18"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "en-18"
+            ]
+          },
+          "ocean": {
+            "expected": [
+              "en-19"
+            ],
+            "actual": [
+              "en-19"
+            ],
+            "false": [],
+            "missed": []
+          },
+          "connectors": {
+            "expected": [
+              "en-20"
+            ],
+            "actual": [
+              "en-20"
+            ],
+            "false": [],
+            "missed": []
+          },
+          "wisdom": {
+            "expected": [
+              "en-21"
+            ],
+            "actual": [
+              "en-21"
+            ],
+            "false": [],
+            "missed": []
+          },
+          "computer": {
+            "expected": [
+              "en-20",
+              "en-22",
+              "en-23"
+            ],
+            "actual": [
+              "en-22",
+              "en-23"
+            ],
+            "false": [],
+            "missed": [
+              "en-20"
+            ]
+          },
+          "security": {
+            "expected": [
+              "en-23"
+            ],
+            "actual": [
+              "en-23"
+            ],
+            "false": [],
+            "missed": []
+          },
+          "opportunities": {
+            "expected": [
+              "en-24"
+            ],
+            "actual": [],
+            "false": [],
+            "missed": [
+              "en-24"
+            ]
+          },
+          "information": {
+            "expected": [
+              "en-18",
+              "en-23"
+            ],
+            "actual": [
+              "en-18",
+              "en-23"
+            ],
+            "false": [],
+            "missed": []
+          },
+          "microscope": {
+            "expected": [],
+            "actual": [],
+            "false": [],
+            "missed": []
+          },
+          "volcano": {
+            "expected": [],
+            "actual": [],
+            "false": [],
+            "missed": []
+          },
+          "zebra": {
+            "expected": [],
+            "actual": [],
+            "false": [],
+            "missed": []
+          },
+          "telescope": {
+            "expected": [],
+            "actual": [],
+            "false": [],
+            "missed": []
+          },
+          "quartz": {
+            "expected": [],
+            "actual": [],
+            "false": [],
+            "missed": []
+          },
+          "submarine": {
+            "expected": [],
+            "actual": [],
+            "false": [],
+            "missed": []
+          }
+        }
+      }
+    }
+  },
+  "inputs_sha256": "837318f96af073e5e09cd1e0e0f2f7ddb79dc45e32dc1e29d81ecf83dc5fc34b",
+  "queries_sha256": "e60d78b416905b01ff4d1977cc7d157cd8a503d297cb3b8a55d027ef40254ab2",
+  "pages": [
+    {
+      "id": "ru-01",
+      "language": "ru",
+      "tesseract": {
+        "wall_s": 0.669346183000016,
+        "cpu_s": 0.66663,
+        "error": null,
+        "characters": 0,
+        "cyrillic_letters": 0,
+        "latin_letters": 0
+      },
+      "indra": {
+        "lines": 29,
+        "wall_s": 1.6301954869999804,
+        "cpu_s": 5.590464571999998,
+        "error": null,
+        "characters": 487,
+        "cyrillic_letters": 22,
+        "latin_letters": 366
+      }
+    },
+    {
+      "id": "ru-02",
+      "language": "ru",
+      "tesseract": {
+        "wall_s": 0.6557810310000036,
+        "cpu_s": 0.55502,
+        "error": null,
+        "characters": 0,
+        "cyrillic_letters": 0,
+        "latin_letters": 0
+      },
+      "indra": {
+        "lines": 64,
+        "wall_s": 1.8715071369999805,
+        "cpu_s": 6.4797452740000026,
+        "error": null,
+        "characters": 1107,
+        "cyrillic_letters": 21,
+        "latin_letters": 841
+      }
+    },
+    {
+      "id": "ru-03",
+      "language": "ru",
+      "tesseract": {
+        "wall_s": 0.5769521720000057,
+        "cpu_s": 0.5761430000000001,
+        "error": null,
+        "characters": 0,
+        "cyrillic_letters": 0,
+        "latin_letters": 0
+      },
+      "indra": {
+        "lines": 62,
+        "wall_s": 1.8994712639999989,
+        "cpu_s": 6.332051967999998,
+        "error": null,
+        "characters": 1124,
+        "cyrillic_letters": 47,
+        "latin_letters": 826
+      }
+    },
+    {
+      "id": "ru-04",
+      "language": "ru",
+      "tesseract": {
+        "wall_s": 0.5276775739999948,
+        "cpu_s": 0.5367479999999998,
+        "error": null,
+        "characters": 1,
+        "cyrillic_letters": 0,
+        "latin_letters": 0
+      },
+      "indra": {
+        "lines": 49,
+        "wall_s": 2.1137455560000262,
+        "cpu_s": 7.813693757000003,
+        "error": null,
+        "characters": 960,
+        "cyrillic_letters": 21,
+        "latin_letters": 738
+      }
+    },
+    {
+      "id": "ru-05",
+      "language": "ru",
+      "tesseract": {
+        "wall_s": 0.8847038239999847,
+        "cpu_s": 0.8377930000000005,
+        "error": null,
+        "characters": 0,
+        "cyrillic_letters": 0,
+        "latin_letters": 0
+      },
+      "indra": {
+        "lines": 34,
+        "wall_s": 1.0740234279999754,
+        "cpu_s": 3.8754724269999983,
+        "error": null,
+        "characters": 389,
+        "cyrillic_letters": 76,
+        "latin_letters": 204
+      }
+    },
+    {
+      "id": "ru-06",
+      "language": "ru",
+      "tesseract": {
+        "wall_s": 1.2628752690000056,
+        "cpu_s": 1.3480929999999995,
+        "error": null,
+        "characters": 153,
+        "cyrillic_letters": 58,
+        "latin_letters": 0
+      },
+      "indra": {
+        "lines": 51,
+        "wall_s": 1.4774692850000406,
+        "cpu_s": 5.306108967999997,
+        "error": null,
+        "characters": 724,
+        "cyrillic_letters": 114,
+        "latin_letters": 426
+      }
+    },
+    {
+      "id": "ru-07",
+      "language": "ru",
+      "tesseract": {
+        "wall_s": 0.7831803420000369,
+        "cpu_s": 0.625038,
+        "error": null,
+        "characters": 8,
+        "cyrillic_letters": 1,
+        "latin_letters": 0
+      },
+      "indra": {
+        "lines": 50,
+        "wall_s": 1.6714926469999796,
+        "cpu_s": 6.052012154999993,
+        "error": null,
+        "characters": 617,
+        "cyrillic_letters": 31,
+        "latin_letters": 418
+      }
+    },
+    {
+      "id": "ru-08",
+      "language": "ru",
+      "tesseract": {
+        "wall_s": 0.773866154000018,
+        "cpu_s": 0.8135339999999998,
+        "error": null,
+        "characters": 17,
+        "cyrillic_letters": 6,
+        "latin_letters": 0
+      },
+      "indra": {
+        "lines": 59,
+        "wall_s": 1.665523673999985,
+        "cpu_s": 6.139828921000003,
+        "error": null,
+        "characters": 612,
+        "cyrillic_letters": 0,
+        "latin_letters": 457
+      }
+    },
+    {
+      "id": "en-01",
+      "language": "en",
+      "tesseract": {
+        "wall_s": 1.2987190569999711,
+        "cpu_s": 1.6839589999999998,
+        "error": null,
+        "characters": 299,
+        "cyrillic_letters": 0,
+        "latin_letters": 185
+      },
+      "indra": {
+        "lines": 25,
+        "wall_s": 0.6112257440000235,
+        "cpu_s": 2.063838689999997,
+        "error": null,
+        "characters": 277,
+        "cyrillic_letters": 0,
+        "latin_letters": 217
+      }
+    },
+    {
+      "id": "en-02",
+      "language": "en",
+      "tesseract": {
+        "wall_s": 1.1910838200000171,
+        "cpu_s": 0.9844660000000021,
+        "error": null,
+        "characters": 192,
+        "cyrillic_letters": 0,
+        "latin_letters": 131
+      },
+      "indra": {
+        "lines": 25,
+        "wall_s": 0.9056098770000176,
+        "cpu_s": 3.300841239999997,
+        "error": null,
+        "characters": 450,
+        "cyrillic_letters": 0,
+        "latin_letters": 339
+      }
+    },
+    {
+      "id": "en-03",
+      "language": "en",
+      "tesseract": {
+        "wall_s": 1.4715552829999865,
+        "cpu_s": 1.2691039999999987,
+        "error": null,
+        "characters": 58,
+        "cyrillic_letters": 0,
+        "latin_letters": 37
+      },
+      "indra": {
+        "lines": 11,
+        "wall_s": 0.3497135189999767,
+        "cpu_s": 1.2309529789999942,
+        "error": null,
+        "characters": 141,
+        "cyrillic_letters": 0,
+        "latin_letters": 104
+      }
+    },
+    {
+      "id": "en-04",
+      "language": "en",
+      "tesseract": {
+        "wall_s": 0.9864462900000035,
+        "cpu_s": 0.5758419999999997,
+        "error": null,
+        "characters": 68,
+        "cyrillic_letters": 0,
+        "latin_letters": 52
+      },
+      "indra": {
+        "lines": 12,
+        "wall_s": 0.2972003859999859,
+        "cpu_s": 1.2268475190000032,
+        "error": null,
+        "characters": 64,
+        "cyrillic_letters": 0,
+        "latin_letters": 51
+      }
+    },
+    {
+      "id": "en-05",
+      "language": "en",
+      "tesseract": {
+        "wall_s": 1.784065288000022,
+        "cpu_s": 0.8062020000000008,
+        "error": null,
+        "characters": 81,
+        "cyrillic_letters": 0,
+        "latin_letters": 59
+      },
+      "indra": {
+        "lines": 2,
+        "wall_s": 0.20725461199998563,
+        "cpu_s": 0.6108373709999881,
+        "error": null,
+        "characters": 79,
+        "cyrillic_letters": 0,
+        "latin_letters": 62
+      }
+    },
+    {
+      "id": "en-06",
+      "language": "en",
+      "tesseract": {
+        "wall_s": 0.9842151729999955,
+        "cpu_s": 0.7374749999999999,
+        "error": null,
+        "characters": 165,
+        "cyrillic_letters": 0,
+        "latin_letters": 113
+      },
+      "indra": {
+        "lines": 16,
+        "wall_s": 0.43391243299998905,
+        "cpu_s": 1.4889206229999985,
+        "error": null,
+        "characters": 277,
+        "cyrillic_letters": 0,
+        "latin_letters": 198
+      }
+    },
+    {
+      "id": "en-07",
+      "language": "en",
+      "tesseract": {
+        "wall_s": 1.1383985639999992,
+        "cpu_s": 0.9464099999999984,
+        "error": null,
+        "characters": 27,
+        "cyrillic_letters": 0,
+        "latin_letters": 17
+      },
+      "indra": {
+        "lines": 66,
+        "wall_s": 1.0188137420000203,
+        "cpu_s": 3.8429753230000046,
+        "error": null,
+        "characters": 200,
+        "cyrillic_letters": 0,
+        "latin_letters": 101
+      }
+    },
+    {
+      "id": "en-08",
+      "language": "en",
+      "tesseract": {
+        "wall_s": 0.8836518950000141,
+        "cpu_s": 0.36229200000000183,
+        "error": null,
+        "characters": 0,
+        "cyrillic_letters": 0,
+        "latin_letters": 0
+      },
+      "indra": {
+        "lines": 11,
+        "wall_s": 0.6296103639999728,
+        "cpu_s": 2.4655530649999946,
+        "error": null,
+        "characters": 251,
+        "cyrillic_letters": 0,
+        "latin_letters": 196
+      }
+    },
+    {
+      "id": "en-09",
+      "language": "en",
+      "tesseract": {
+        "wall_s": 1.0240691629999787,
+        "cpu_s": 0.5925619999999991,
+        "error": null,
+        "characters": 1,
+        "cyrillic_letters": 0,
+        "latin_letters": 1
+      },
+      "indra": {
+        "lines": 101,
+        "wall_s": 1.196493260000011,
+        "cpu_s": 4.388137617000012,
+        "error": null,
+        "characters": 320,
+        "cyrillic_letters": 0,
+        "latin_letters": 157
+      }
+    },
+    {
+      "id": "en-10",
+      "language": "en",
+      "tesseract": {
+        "wall_s": 2.3342555360000006,
+        "cpu_s": 2.421463000000001,
+        "error": null,
+        "characters": 312,
+        "cyrillic_letters": 0,
+        "latin_letters": 212
+      },
+      "indra": {
+        "lines": 28,
+        "wall_s": 1.0138611319999882,
+        "cpu_s": 3.619982953999994,
+        "error": null,
+        "characters": 603,
+        "cyrillic_letters": 0,
+        "latin_letters": 450
+      }
+    },
+    {
+      "id": "en-11",
+      "language": "en",
+      "tesseract": {
+        "wall_s": 1.065596567,
+        "cpu_s": 1.3664859999999983,
+        "error": null,
+        "characters": 382,
+        "cyrillic_letters": 0,
+        "latin_letters": 273
+      },
+      "indra": {
+        "lines": 22,
+        "wall_s": 0.7344309370000133,
+        "cpu_s": 2.724714653999996,
+        "error": null,
+        "characters": 421,
+        "cyrillic_letters": 0,
+        "latin_letters": 323
+      }
+    },
+    {
+      "id": "en-12",
+      "language": "en",
+      "tesseract": {
+        "wall_s": 1.0281148499999517,
+        "cpu_s": 0.6748210000000014,
+        "error": null,
+        "characters": 0,
+        "cyrillic_letters": 0,
+        "latin_letters": 0
+      },
+      "indra": {
+        "lines": 57,
+        "wall_s": 0.6857052149999845,
+        "cpu_s": 2.3463754189999975,
+        "error": null,
+        "characters": 170,
+        "cyrillic_letters": 0,
+        "latin_letters": 80
+      }
+    },
+    {
+      "id": "en-13",
+      "language": "en",
+      "tesseract": {
+        "wall_s": 1.7861707520000323,
+        "cpu_s": 1.3470939999999985,
+        "error": null,
+        "characters": 54,
+        "cyrillic_letters": 0,
+        "latin_letters": 44
+      },
+      "indra": {
+        "lines": 13,
+        "wall_s": 0.4362007660000131,
+        "cpu_s": 1.3275512470000024,
+        "error": null,
+        "characters": 85,
+        "cyrillic_letters": 0,
+        "latin_letters": 66
+      }
+    },
+    {
+      "id": "en-14",
+      "language": "en",
+      "tesseract": {
+        "wall_s": 0.8197718570000347,
+        "cpu_s": 0.6564220000000027,
+        "error": null,
+        "characters": 0,
+        "cyrillic_letters": 0,
+        "latin_letters": 0
+      },
+      "indra": {
+        "lines": 15,
+        "wall_s": 0.4998583040000426,
+        "cpu_s": 1.9844423870000014,
+        "error": null,
+        "characters": 181,
+        "cyrillic_letters": 0,
+        "latin_letters": 158
+      }
+    },
+    {
+      "id": "en-15",
+      "language": "en",
+      "tesseract": {
+        "wall_s": 0.4883503770000175,
+        "cpu_s": 0.3812749999999987,
+        "error": null,
+        "characters": 0,
+        "cyrillic_letters": 0,
+        "latin_letters": 0
+      },
+      "indra": {
+        "lines": 32,
+        "wall_s": 1.0513644199999703,
+        "cpu_s": 4.1407352390000085,
+        "error": null,
+        "characters": 287,
+        "cyrillic_letters": 0,
+        "latin_letters": 204
+      }
+    },
+    {
+      "id": "en-16",
+      "language": "en",
+      "tesseract": {
+        "wall_s": 1.618530182000029,
+        "cpu_s": 1.3322129999999994,
+        "error": null,
+        "characters": 25,
+        "cyrillic_letters": 0,
+        "latin_letters": 10
+      },
+      "indra": {
+        "lines": 14,
+        "wall_s": 0.3293654419999825,
+        "cpu_s": 0.9047502310000084,
+        "error": null,
+        "characters": 85,
+        "cyrillic_letters": 0,
+        "latin_letters": 47
+      }
+    },
+    {
+      "id": "en-17",
+      "language": "en",
+      "tesseract": {
+        "wall_s": 1.421321192999983,
+        "cpu_s": 1.024484000000001,
+        "error": null,
+        "characters": 286,
+        "cyrillic_letters": 0,
+        "latin_letters": 206
+      },
+      "indra": {
+        "lines": 27,
+        "wall_s": 0.658725258000004,
+        "cpu_s": 2.4596228039999914,
+        "error": null,
+        "characters": 384,
+        "cyrillic_letters": 0,
+        "latin_letters": 297
+      }
+    },
+    {
+      "id": "en-18",
+      "language": "en",
+      "tesseract": {
+        "wall_s": 1.9975751189999755,
+        "cpu_s": 1.5036869999999993,
+        "error": null,
+        "characters": 122,
+        "cyrillic_letters": 0,
+        "latin_letters": 70
+      },
+      "indra": {
+        "lines": 7,
+        "wall_s": 0.4849674430000164,
+        "cpu_s": 1.6477477299999919,
+        "error": null,
+        "characters": 184,
+        "cyrillic_letters": 0,
+        "latin_letters": 152
+      }
+    },
+    {
+      "id": "en-19",
+      "language": "en",
+      "tesseract": {
+        "wall_s": 1.1935227590000181,
+        "cpu_s": 0.8530049999999996,
+        "error": null,
+        "characters": 84,
+        "cyrillic_letters": 0,
+        "latin_letters": 47
+      },
+      "indra": {
+        "lines": 5,
+        "wall_s": 0.39114169900000206,
+        "cpu_s": 0.980392514000016,
+        "error": null,
+        "characters": 70,
+        "cyrillic_letters": 0,
+        "latin_letters": 60
+      }
+    },
+    {
+      "id": "en-20",
+      "language": "en",
+      "tesseract": {
+        "wall_s": 1.0696431679999705,
+        "cpu_s": 0.7520780000000009,
+        "error": null,
+        "characters": 64,
+        "cyrillic_letters": 0,
+        "latin_letters": 37
+      },
+      "indra": {
+        "lines": 12,
+        "wall_s": 1.0836227159999794,
+        "cpu_s": 3.872425892999985,
+        "error": null,
+        "characters": 332,
+        "cyrillic_letters": 0,
+        "latin_letters": 245
+      }
+    },
+    {
+      "id": "en-21",
+      "language": "en",
+      "tesseract": {
+        "wall_s": 0.6886926060000178,
+        "cpu_s": 0.7633969999999977,
+        "error": null,
+        "characters": 118,
+        "cyrillic_letters": 0,
+        "latin_letters": 85
+      },
+      "indra": {
+        "lines": 5,
+        "wall_s": 0.5327277740000227,
+        "cpu_s": 1.8570894810000027,
+        "error": null,
+        "characters": 195,
+        "cyrillic_letters": 0,
+        "latin_letters": 152
+      }
+    },
+    {
+      "id": "en-22",
+      "language": "en",
+      "tesseract": {
+        "wall_s": 1.4073984270000324,
+        "cpu_s": 0.8974310000000045,
+        "error": null,
+        "characters": 39,
+        "cyrillic_letters": 0,
+        "latin_letters": 22
+      },
+      "indra": {
+        "lines": 14,
+        "wall_s": 0.6043862170000125,
+        "cpu_s": 1.8667126420000102,
+        "error": null,
+        "characters": 190,
+        "cyrillic_letters": 0,
+        "latin_letters": 147
+      }
+    },
+    {
+      "id": "en-23",
+      "language": "en",
+      "tesseract": {
+        "wall_s": 1.389681870000004,
+        "cpu_s": 1.1611629999999948,
+        "error": null,
+        "characters": 315,
+        "cyrillic_letters": 0,
+        "latin_letters": 226
+      },
+      "indra": {
+        "lines": 15,
+        "wall_s": 0.492036397999982,
+        "cpu_s": 1.6089768559999982,
+        "error": null,
+        "characters": 437,
+        "cyrillic_letters": 0,
+        "latin_letters": 359
+      }
+    },
+    {
+      "id": "en-24",
+      "language": "en",
+      "tesseract": {
+        "wall_s": 2.0429887180000037,
+        "cpu_s": 2.2944590000000034,
+        "error": null,
+        "characters": 397,
+        "cyrillic_letters": 0,
+        "latin_letters": 267
+      },
+      "indra": {
+        "lines": 16,
+        "wall_s": 1.7885364690000074,
+        "cpu_s": 6.753972836000003,
+        "error": null,
+        "characters": 267,
+        "cyrillic_letters": 0,
+        "latin_letters": 211
+      }
+    }
+  ]
+}
