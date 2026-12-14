@@ -1,0 +1,436 @@
+{
+  "input_manifest_sha256": "837318f96af073e5e09cd1e0e0f2f7ddb79dc45e32dc1e29d81ecf83dc5fc34b",
+  "queries_sha256": "e60d78b416905b01ff4d1977cc7d157cd8a503d297cb3b8a55d027ef40254ab2",
+  "model_hashes": {
+    "det/inference.onnx": "193bab7a04fca699a6c82e6abb5b81bdb28177f0abd4062552b04908dafb19f8",
+    "det/inference.yml": "3ac018be6f97499a08faa3bbdeb33640968d9307f6736d152902747a9f259593",
+    "rec/inference.onnx": "865649b6bdf99456597646dcca5dcc04f1cda1e66e54dde46f65a2b3b0a1cc15",
+    "rec/inference.yml": "ffacf98f1bf3341a06ec2054d34361c4838026ae40644b8cff3b117833dd16a9"
+  },
+  "onnxruntime_version": "1.32.0",
+  "opencv_version": "5.1.0",
+  "numpy_version": "2.5.5",
+  "threads": 2,
+  "alphabet_size": 852,
+  "startup": {
+    "wall_s": 0.19112697400001366,
+    "cpu_s": 0.31606814299999986
+  },
+  "sanity": {
+    "expected": "ЗАПИСЬ ЁЖИК",
+    "matched": true,
+    "boxes": 1,
+    "font_sha256": "57f73e11f51999432bf7ab22ce55b6f945d5eca1bf824404cfa9ec2e3718c84e"
+  },
+  "stages": {
+    "detector": {
+      "cpu_s_total": 16.271682254,
+      "wall_s_total": 9.088015593000023
+    },
+    "recognizer": {
+      "cpu_s_total": 12.307403399000005,
+      "wall_s_total": 5.69412625999999
+    },
+    "boxes_total": 307,
+    "recognized_boxes_total": 298
+  },
+  "metrics": {
+    "tp": 2,
+    "fp": 0,
+    "fn": 25,
+    "precision": 1.0,
+    "recall": 0.07407407407407407,
+    "exact_queries": 7,
+    "queries": 24,
+    "negative_query_false_pairs": 0,
+    "failed_pages": [],
+    "blank_pages": [],
+    "wall_s_total": 14.782141853000013,
+    "cpu_s_total": 28.57908565300001,
+    "wall_s_median": 1.6846940165000035,
+    "rows": {
+      "космос": {
+        "expected": [
+          "ru-01",
+          "ru-02"
+        ],
+        "actual": [],
+        "false": [],
+        "missed": [
+          "ru-01",
+          "ru-02"
+        ]
+      },
+      "колонию": {
+        "expected": [
+          "ru-01"
+        ],
+        "actual": [],
+        "false": [],
+        "missed": [
+          "ru-01"
+        ]
+      },
+      "винтовку": {
+        "expected": [
+          "ru-02"
+        ],
+        "actual": [],
+        "false": [],
+        "missed": [
+          "ru-02"
+        ]
+      },
+      "фильтр": {
+        "expected": [
+          "ru-03"
+        ],
+        "actual": [],
+        "false": [],
+        "missed": [
+          "ru-03"
+        ]
+      },
+      "кислорода": {
+        "expected": [
+          "ru-03"
+        ],
+        "actual": [],
+        "false": [],
+        "missed": [
+          "ru-03"
+        ]
+      },
+      "диспетчер": {
+        "expected": [
+          "ru-04"
+        ],
+        "actual": [],
+        "false": [],
+        "missed": [
+          "ru-04"
+        ]
+      },
+      "атмосфера": {
+        "expected": [
+          "ru-04"
+        ],
+        "actual": [],
+        "false": [],
+        "missed": [
+          "ru-04"
+        ]
+      },
+      "лошадь": {
+        "expected": [
+          "ru-05"
+        ],
+        "actual": [],
+        "false": [],
+        "missed": [
+          "ru-05"
+        ]
+      },
+      "диктант": {
+        "expected": [
+          "ru-05",
+          "ru-06",
+          "ru-07",
+          "ru-08"
+        ],
+        "actual": [],
+        "false": [],
+        "missed": [
+          "ru-05",
+          "ru-06",
+          "ru-07",
+          "ru-08"
+        ]
+      },
+      "осень": {
+        "expected": [
+          "ru-06"
+        ],
+        "actual": [
+          "ru-06"
+        ],
+        "false": [],
+        "missed": []
+      },
+      "деревья": {
+        "expected": [
+          "ru-06"
+        ],
+        "actual": [],
+        "false": [],
+        "missed": [
+          "ru-06"
+        ]
+      },
+      "пушок": {
+        "expected": [
+          "ru-07"
+        ],
+        "actual": [],
+        "false": [],
+        "missed": [
+          "ru-07"
+        ]
+      },
+      "краски": {
+        "expected": [
+          "ru-06",
+          "ru-07"
+        ],
+        "actual": [],
+        "false": [],
+        "missed": [
+          "ru-06",
+          "ru-07"
+        ]
+      },
+      "лыжах": {
+        "expected": [
+          "ru-08"
+        ],
+        "actual": [],
+        "false": [],
+        "missed": [
+          "ru-08"
+        ]
+      },
+      "снега": {
+        "expected": [
+          "ru-08"
+        ],
+        "actual": [],
+        "false": [],
+        "missed": [
+          "ru-08"
+        ]
+      },
+      "работа": {
+        "expected": [
+          "ru-05",
+          "ru-06",
+          "ru-08"
+        ],
+        "actual": [],
+        "false": [],
+        "missed": [
+          "ru-05",
+          "ru-06",
+          "ru-08"
+        ]
+      },
+      "больше": {
+        "expected": [
+          "ru-01",
+          "ru-02"
+        ],
+        "actual": [],
+        "false": [],
+        "missed": [
+          "ru-01",
+          "ru-02"
+        ]
+      },
+      "летом": {
+        "expected": [
+          "ru-05",
+          "ru-07"
+        ],
+        "actual": [
+          "ru-05"
+        ],
+        "false": [],
+        "missed": [
+          "ru-07"
+        ]
+      },
+      "калькулятор": {
+        "expected": [],
+        "actual": [],
+        "false": [],
+        "missed": []
+      },
+      "пингвин": {
+        "expected": [],
+        "actual": [],
+        "false": [],
+        "missed": []
+      },
+      "паровоз": {
+        "expected": [],
+        "actual": [],
+        "false": [],
+        "missed": []
+      },
+      "микроскоп": {
+        "expected": [],
+        "actual": [],
+        "false": [],
+        "missed": []
+      },
+      "гиппопотам": {
+        "expected": [],
+        "actual": [],
+        "false": [],
+        "missed": []
+      },
+      "экскаватор": {
+        "expected": [],
+        "actual": [],
+        "false": [],
+        "missed": []
+      }
+    }
+  },
+  "empty_pages": [],
+  "pages": [
+    {
+      "id": "ru-01",
+      "boxes": 24,
+      "recognized_boxes": 24,
+      "skipped_boxes": 0,
+      "recognition_errors": 0,
+      "detector": {
+        "wall_s": 1.3262703679999959,
+        "cpu_s": 2.427344812
+      },
+      "recognizer": {
+        "wall_s": 0.5847674160000054,
+        "cpu_s": 1.2618714930000001
+      },
+      "error": "",
+      "wall_s": 1.9110377840000012,
+      "cpu_s": 3.689216305
+    },
+    {
+      "id": "ru-02",
+      "boxes": 46,
+      "recognized_boxes": 46,
+      "skipped_boxes": 0,
+      "recognition_errors": 0,
+      "detector": {
+        "wall_s": 2.564516800000007,
+        "cpu_s": 4.536896189999999
+      },
+      "recognizer": {
+        "wall_s": 1.0807106280000198,
+        "cpu_s": 2.3036506500000016
+      },
+      "error": "",
+      "wall_s": 3.6452274280000267,
+      "cpu_s": 6.840546840000001
+    },
+    {
+      "id": "ru-03",
+      "boxes": 44,
+      "recognized_boxes": 42,
+      "skipped_boxes": 0,
+      "recognition_errors": 0,
+      "detector": {
+        "wall_s": 1.0168544770000096,
+        "cpu_s": 1.8320713640000008
+      },
+      "recognizer": {
+        "wall_s": 1.3442758589999926,
+        "cpu_s": 2.893896500000002
+      },
+      "error": "",
+      "wall_s": 2.361130336000002,
+      "cpu_s": 4.725967864000003
+    },
+    {
+      "id": "ru-04",
+      "boxes": 41,
+      "recognized_boxes": 40,
+      "skipped_boxes": 0,
+      "recognition_errors": 0,
+      "detector": {
+        "wall_s": 1.198048865000004,
+        "cpu_s": 2.1693062490000017
+      },
+      "recognizer": {
+        "wall_s": 0.5825567050000018,
+        "cpu_s": 1.284762016000002
+      },
+      "error": "",
+      "wall_s": 1.7806055700000059,
+      "cpu_s": 3.4540682650000036
+    },
+    {
+      "id": "ru-05",
+      "boxes": 26,
+      "recognized_boxes": 25,
+      "skipped_boxes": 0,
+      "recognition_errors": 0,
+      "detector": {
+        "wall_s": 0.7463842310000075,
+        "cpu_s": 1.3210322199999993
+      },
+      "recognizer": {
+        "wall_s": 0.3509129709999854,
+        "cpu_s": 0.7789370929999997
+      },
+      "error": "",
+      "wall_s": 1.097297201999993,
+      "cpu_s": 2.099969312999999
+    },
+    {
+      "id": "ru-06",
+      "boxes": 43,
+      "recognized_boxes": 40,
+      "skipped_boxes": 0,
+      "recognition_errors": 0,
+      "detector": {
+        "wall_s": 0.6960485710000057,
+        "cpu_s": 1.2329652210000006
+      },
+      "recognizer": {
+        "wall_s": 0.5327309000000184,
+        "cpu_s": 1.1723327290000007
+      },
+      "error": "",
+      "wall_s": 1.2287794710000242,
+      "cpu_s": 2.4052979500000014
+    },
+    {
+      "id": "ru-07",
+      "boxes": 42,
+      "recognized_boxes": 42,
+      "skipped_boxes": 0,
+      "recognition_errors": 0,
+      "detector": {
+        "wall_s": 0.686885411999981,
+        "cpu_s": 1.2270250649999994
+      },
+      "recognizer": {
+        "wall_s": 0.48239618699997777,
+        "cpu_s": 1.0539529309999978
+      },
+      "error": "",
+      "wall_s": 1.1692815989999588,
+      "cpu_s": 2.280977995999997
+    },
+    {
+      "id": "ru-08",
+      "boxes": 41,
+      "recognized_boxes": 39,
+      "skipped_boxes": 0,
+      "recognition_errors": 0,
+      "detector": {
+        "wall_s": 0.8530068690000121,
+        "cpu_s": 1.525041133000002
+      },
+      "recognizer": {
+        "wall_s": 0.735775593999989,
+        "cpu_s": 1.5579999870000023
+      },
+      "error": "",
+      "wall_s": 1.5887824630000011,
+      "cpu_s": 3.0830411200000043
+    }
+  ]
+}
