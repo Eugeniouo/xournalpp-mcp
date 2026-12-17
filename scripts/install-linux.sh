@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 fail() { printf '%s\n' "$*" >&2; exit 1; }
+node_help() {
+  fail "$1"$'\n'"Use x64 Node.js 22.13 or newer. User-local LTS setup: https://github.com/Eugeniouo/xournalpp-mcp#use-a-user-local-nodejs-lts"
+}
 usage() {
   echo "Usage: ./install.sh [--plugin | --flatpak] [--client claude|codex --root ABSOLUTE_DIRECTORY]"
   echo "       ./install.sh --uninstall"
@@ -26,10 +29,12 @@ if [[ -n $client || -n $root ]]; then
   [[ $root == /* && -d $root ]] || fail "Choose an existing absolute notebook directory with --root."
 fi
 app=$(cd -- "$(dirname -- "$0")/app" && pwd -P)
-node=$(type -P node) || fail "Install Node.js 22.13 or newer and retry."
+node=$(type -P node) || node_help "Node.js was not found on PATH."
 node=$(realpath -- "$node")
-"$node" -e 'const [major, minor] = process.versions.node.split(".").map(Number);
-  process.exit(major > 22 || (major === 22 && minor >= 13) ? 0 : 1)' || fail "Install Node.js 22.13 or newer."
+node_version=$("$node" -p 'const version = process.versions.node;
+  const [major, minor] = version.split(".").map(Number);
+  process.exitCode = major > 22 || (major === 22 && minor >= 13) ? 0 : 1;
+  version') || node_help "Found Node.js ${node_version:-with an unknown version} at $node."
 "$node" -e 'process.exit(process.platform === "linux" && process.arch === "x64" && process.report.getReport().header.glibcVersionRuntime ? 0 : 1)' || fail "Use this archive on x86-64 Linux with glibc and x64 Node.js."
 version=$("$node" -p 'JSON.parse(require("node:fs").readFileSync(process.argv[1])).version' "$app/package.json")
 [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "Invalid package version."
