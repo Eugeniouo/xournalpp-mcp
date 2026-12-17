@@ -106,6 +106,8 @@ In Xournal++ enable the plugin if needed and restart the editor. Use the client 
 
 For x86-64 Linux with glibc, install x64 Node.js **22.13 or newer** and Xournal++ (tested with 1.3.8). The archive includes the compiled server, runtime packages, public examples and optional Lua plugin. Installation runs offline with Bash and standard GNU utilities. Debian trixie and Ubuntu are the tested configurations. Other distributions, musl and ARM builds remain unverified.
 
+Debian 13 (trixie) ships Node.js 20.19.x. Follow [the user-local Node.js LTS setup](#use-a-user-local-nodejs-lts) before running the installer on a stock Debian 13 system.
+
 1. Open [GitHub Releases](https://github.com/Eugeniouo/xournalpp-mcp/releases). Under **Assets**, download `xournalpp-mcp-<version>-linux-x64.tar.gz` and its matching `.tar.gz.sha256` into an empty folder. Public release downloads work without signing in. The Linux archive starts with v0.3.1. For pre-release testing, signed-in reviewers can download the temporary artifacts from [CI runs](https://github.com/Eugeniouo/xournalpp-mcp/actions/workflows/release.yml).
 2. From the folder containing the two downloaded files, run:
 
@@ -131,6 +133,28 @@ For x86-64 Linux with glibc, install x64 Node.js **22.13 or newer** and Xournal+
 **Upgrade and removal.** Each version installs under `${XDG_DATA_HOME:-$HOME/.local/share}/xournalpp-mcp/<version>/`. Repeating an identical install is safe. Install a new version alongside the old one and update the client to use its printed command and your chosen root. To roll back, point the client back to the previous version. If the plugin differs, move its existing directory aside before installing the new one. Restore that copy when rolling back.
 
 To remove a version, disconnect its client registration and run `./install.sh --uninstall` from the matching extracted archive. It moves the matching server to the backup path it prints and stops on conflicts. Delete the backup after checking it. For full plugin removal, disable it, restart Xournal++ and move `${XDG_CONFIG_HOME:-$HOME/.config}/xournalpp/plugins/XournalppMcp` aside. Notebook folders and bridge state stay in place.
+
+### Use a user-local Node.js LTS
+
+In Bash, use the latest 24.x LTS version listed in the [official Node.js downloads](https://nodejs.org/en/download). Replace the example version below if needed. Run this in a download directory with `curl`, `tar` and `sha256sum` available.
+
+```bash
+node_version=v24.24.0
+node_archive="node-$node_version-linux-x64.tar.gz"
+node_url="https://nodejs.org/dist/$node_version"
+node_dir="$HOME/.local/opt/node-$node_version-linux-x64"
+
+curl -fsSLO "$node_url/$node_archive" &&
+  curl -fsSLO "$node_url/SHASUMS256.txt" &&
+  awk -v name="$node_archive" '$2 == name' SHASUMS256.txt | sha256sum -c - &&
+  mkdir -p "$node_dir" &&
+  tar -xzf "$node_archive" -C "$node_dir" --strip-components=1 &&
+  export PATH="$node_dir/bin:$PATH" &&
+  command -v node &&
+  node --version
+```
+
+After the checksum passes and `node --version` shows the LTS version, run `./install.sh` from the extracted Xournal++ MCP archive in the same shell. The `PATH` change applies to that shell. For a later installer run, export the same `PATH` again. The printed registration command uses the absolute path to Node.js, so keep that directory while the client uses it.
 
 ## Linux source setup
 
@@ -178,7 +202,7 @@ Open a saved scratch copy of `circuits.xopp`. Choose **Plugin → Xournal++ MCP:
 
 ### Live editing on Linux
 
-The v0.6.0 Linux archive can use the official Xournal++ Flatpak, which includes LuaGObject for its own Lua runtime. With Flathub configured, run the following from the extracted Linux archive, using one existing notebook directory:
+The v0.6.0 Linux archive can use the official Xournal++ Flatpak, which includes LuaGObject for its own Lua runtime. The installer still needs x64 Node.js 22.13 or newer. On stock Debian 13, follow [the user-local Node.js LTS setup](#use-a-user-local-nodejs-lts) first. With Flathub configured, run the following from the extracted Linux archive, using one existing notebook directory:
 
 ```bash
 flatpak install --user flathub com.github.xournalpp.xournalpp
