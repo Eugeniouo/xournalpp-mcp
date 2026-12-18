@@ -244,6 +244,8 @@ Only native text labels and straight pen strokes are accepted (up to 32 items, 3
 
 Try asking “Insert page 1 of `energy.xopp` after the page I shared.” The source notebook must be inside a configured root. Preparing a preview also works with an untitled notebook. To apply it, save the notebook, share it again, and request the draft for the new capture.
 
+If **Insert** opens a background chooser or reports an interrupted edit, dismiss the message, cancel the chooser, and inspect the notebook. In Xournal++ 1.3.8, open **Journal → Configure Page Template**, clear **Copy current page background instead**, and choose **Plain**. Return to the intended page, choose **Share current page** again, and prepare a fresh draft before using **Insert prepared page → Insert**. This works between linked PDF pages and keeps their backgrounds. To remove the entire inserted page, use **Edit → Undo** through the layer and size changes until **Undo: Page inserted** has run. [Automatic live page insertion is tracked in #43.](https://github.com/Eugeniouo/xournalpp-mcp/issues/43)
+
 Page insertion supports 24 content layers, 6,000 elements and 200,000 stroke points within a 4 MiB draft. Imported pages support plain solid paper, solid pen strokes with fills or pressure data, and positioned text. The editor adds a bottom layer for the paper color. Page and layer changes have separate native Undo steps.
 
 The pilot reads standard gzip `.xopp` files. The assistant receives the pages it requests. Its model provider can process those pages in the cloud when your client uses a cloud model.
