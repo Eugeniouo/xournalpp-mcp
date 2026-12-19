@@ -8,7 +8,7 @@ An open-source Model Context Protocol (MCP) server for [Xournal++](https://githu
 
 Unlike a generated screenshot, native notes remain editable in Xournal++: select individual strokes, change layers, and undo applied drawings. Use it for lecture notes, annotated diagrams, mathematics, and creative sketchbooks.
 
-[Install on Linux](#install-on-linux) · [Install on Windows](#install-on-windows) · [Use a browser chat manually](#use-a-browser-chat-manually) · [Connect Gemini CLI](#gemini-cli) · [Release downloads](https://github.com/Eugeniouo/xournalpp-mcp/releases) · [Reproduce the examples](examples/README.md) · [Browse on Glama](https://glama.ai/mcp/servers/Eugeniouo/xournalpp-mcp)
+[Install on Linux](#install-on-linux) · [Install on Windows](#install-on-windows) · [Use a browser chat manually](#use-a-browser-chat-manually) · [Google CLI setup](#google-cli-setup) · [Release downloads](https://github.com/Eugeniouo/xournalpp-mcp/releases) · [Reproduce the examples](examples/README.md) · [Browse on Glama](https://glama.ai/mcp/servers/Eugeniouo/xournalpp-mcp)
 
 ## Release downloads
 
@@ -54,9 +54,15 @@ If you installed Xournal++ elsewhere, set `$editor` to the wrapper in its `bin` 
 
 You can also configure the server in **Settings → MCP servers → Add server**. Name it `xournalpp`, choose **STDIO** and set the command to the path shown by `(Get-Command node.exe).Source`. Enter the absolute path to `dist\cli.js`, `--root`, your notebook folder, `--xournal`, and the full path to `xournalpp-wrapper.exe` as five separate arguments in that order. Save and select **Restart**. If you used the CLI, restart the desktop app to load the shared configuration. [Codex MCP guide](https://learn.chatgpt.com/docs/extend/mcp?surface=app#connect-codex-to-an-mcp-server)
 
-### Gemini CLI
+### Google CLI setup
 
-**Check account access first.** The CLI authentication guide still describes personal Google sign-in. Google's consumer notice says that sign-in for free, Pro and Ultra users ended on June 18, 2026. Check availability for your account before relying on it. Gemini API key authentication is a separate option. Some models have a free API tier: check your project's model availability, quota and billing before sending a prompt. You can check the local MCP connection without a subscription or a model request. [CLI authentication](https://geminicli.com/docs/get-started/authentication/) · [Consumer account notice](https://developers.google.com/gemini-code-assist/docs/deprecations/code-assist-individuals) · [Gemini API pricing](https://ai.google.dev/gemini-api/docs/pricing)
+**Personal Google accounts.** Google ended Gemini CLI access through free Gemini Code Assist for individuals, Google AI Pro, and Google AI Ultra on June 18, 2026. If you used one of those plans, follow Google's Antigravity CLI migration guide and check your account eligibility in its authentication guide. [Consumer transition notice](https://developers.google.com/gemini-code-assist/docs/deprecations/code-assist-individuals) · [Antigravity CLI migration](https://antigravity.google/docs/cli/gcli-migration/) · [Antigravity CLI authentication](https://antigravity.google/docs/install/#local-silent-keyring-sign-in)
+
+Google documents local STDIO MCP for the terminal client `agy`. The desktop app has its own MCP setup, and the browser-based Antigravity Web is a separate surface. For any local setup, keep default tool approvals and give Xournal++ MCP one explicit notebook folder with `--root`. This project has not tested an Antigravity connection or authenticated Gemini tool prompts. [Antigravity CLI MCP documentation](https://antigravity.google/docs/mcp/#manage-mcp-servers-from-the-terminal-agy-mcp)
+
+#### Gemini CLI with supported authentication
+
+Use the legacy steps below only if your Gemini CLI authentication is still supported. Google lists eligible Gemini Code Assist Standard and Enterprise access on a separate retirement schedule, and paid Gemini API or Gemini Enterprise Agent Platform API keys as separate authentication options. Gemini API free-tier compatibility with Gemini CLI after the consumer transition is unverified. [Enterprise schedule](https://docs.cloud.google.com/gemini/docs/codeassist/sunset) · [Google's transition announcement](https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli/) · [Gemini CLI authentication](https://geminicli.com/docs/get-started/authentication/)
 
 1. Install [Gemini CLI](https://geminicli.com/docs/get-started/installation/), Node.js 22.13+ and Xournal++ on the same Windows PC. Extract the [Windows x64 ZIP](#release-downloads) to a permanent folder. The ZIP includes `setup-gemini.mjs`.
 2. Open PowerShell in that folder. Replace the example path below with the absolute path to one existing folder containing the notebooks you want to share. Omit `--root` and its value to try only the bundled examples. If Xournal++ lives elsewhere, pass the quoted path to its `xournalpp-wrapper.exe` after the script name.
@@ -64,11 +70,11 @@ You can also configure the server in **Settings → MCP servers → Add server**
    ```powershell
    node .\setup-gemini.mjs --root "C:\Users\Student\Documents\Lecture notes"
    cd .\gemini-project
-   gemini
+   gemini mcp list
    ```
 
-3. Review the workspace trust prompt and choose only the generated project folder. Keep default tool approval. In Gemini, type `/mcp` and look for `xournalpp` and its tools. From PowerShell in the same folder, `gemini mcp list` checks connectivity. **Disabled** can mean the project is untrusted. For **Disconnected**, verify the paths in `.gemini/settings.json` and that the ZIP is fully extracted. [Gemini MCP configuration](https://geminicli.com/docs/tools/mcp-server/)
-4. In an authenticated session, ask “Use Xournal++ to read page 1 of my notebook” (give its filename, e.g. `circuits.xopp` for the bundled examples) and then “Create Gemini practice.xopp with an editable text layer in my selected folder.” Review each requested action and choose one-time approval when prompted. Open the new file in Xournal++ to check its text. For local live edits, follow [Live editing on Windows](#live-editing-on-windows) and try Undo. To preview and confirm individual edits, use [Edit open pages](#edit-open-pages).
+3. Check that `gemini mcp list` shows `xournalpp`. This local discovery check does not send a model prompt. It can show **Disabled** until you trust the generated project folder. For **Disconnected**, verify the paths in `.gemini/settings.json` and that the ZIP is fully extracted. [Gemini MCP configuration](https://geminicli.com/docs/tools/mcp-server/)
+4. With supported authentication, run `gemini` from the generated folder. Trust only that folder if prompted and keep default tool approvals. Use `/mcp` to confirm that `xournalpp` is connected, then ask “Use Xournal++ to read page 1 of my notebook” (give its filename, e.g. `circuits.xopp` for the bundled examples) and then “Create Gemini practice.xopp with an editable text layer in my selected folder.” Review each requested action and choose one-time approval when prompted. Open the new file in Xournal++ to check its text. For local live edits, follow [Live editing on Windows](#live-editing-on-windows) and try Undo. To preview and confirm individual edits, use [Edit open pages](#edit-open-pages).
 
 The helper registers exactly one notebook root. An explicit folder replaces the bundled examples. Run it again from the extracted folder to check the same setup. It stops if the project settings differ. To disconnect, close the session and remove the generated project settings. This setup uses local STDIO. Browser integration is a separate project.
 
