@@ -4,7 +4,7 @@
 [![Prerelease](https://img.shields.io/github/v/release/Eugeniouo/xournalpp-mcp?include_prereleases&label=prerelease)](https://github.com/Eugeniouo/xournalpp-mcp/releases)
 [![MITNC-1.0](https://img.shields.io/badge/license-MITNC--1.0-163c68)](LICENSE)
 
-A source-available Model Context Protocol (MCP) server for [Xournal++](https://github.com/xournalpp/xournalpp), the handwritten note-taking and PDF annotation app. Create editable `.xopp` notebooks, read handwritten pages, and add native pen strokes, text, diagrams, or full pages from an AI chat. Designed for local MCP clients such as Codex and Claude Desktop. Use the Windows x64 package or the [Linux x64 archive](#install-on-linux).
+A source-available Model Context Protocol (MCP) server for [Xournal++](https://github.com/xournalpp/xournalpp), the handwritten note-taking and PDF annotation app. Create editable `.xopp` notebooks, read handwritten pages, and add native pen strokes, text, diagrams, or full pages from an AI chat. Use [Codex on Windows](#codex-in-the-chatgpt-desktop-app) or [Linux](#install-on-linux) with v0.6.1. For the MIT v0.6.0 setup, see [Claude Desktop on Windows](#claude-desktop) or [Claude Code on Linux](#install-on-linux).
 
 Unlike a generated screenshot, native notes remain editable in Xournal++: select individual strokes, change layers, and undo applied drawings. Use it for lecture notes, annotated diagrams, mathematics, and creative sketchbooks.
 
@@ -32,7 +32,7 @@ The page has 1,230 native pen strokes across five named layers. The lettering tr
 
 Choose [Xournal++ 1.3.8 for Windows x64](https://xournalpp.github.io/installation/windows/). For local live editing, use the official AMD64 portable editor. For standard notebook tools and manual editing, the EXE installer is also available. The server runs locally over STDIO, so use a desktop client on the same PC.
 
-The v0.6.1 Windows ZIP and MCPB support local live editing of saved notebooks with the official Xournal++ 1.3.8 AMD64 portable editor, as well as editor-confirmed drawings and full-page insertion. Install the matching Lua plugin from the ZIP. If the helper reports a conflict, review the existing plugin and move its directory aside before installing. Restart Xournal++ and follow [Live editing on Windows](#live-editing-on-windows).
+For live editing, editor-confirmed drawings and full-page insertion, install the Lua plugin from the Windows ZIP for the same release as your MCP server or bundle. If the helper reports a conflict, review the existing plugin and move its directory aside before installing. Restart Xournal++ and follow [Live editing on Windows](#live-editing-on-windows).
 
 ### Codex in the ChatGPT desktop app
 
@@ -84,9 +84,7 @@ The helper registers exactly one notebook root. An explicit folder replaces the 
 
 ### Claude Desktop
 
-Download `xournalpp-mcp-0.6.0-win-x64.mcpb` from the [MIT-licensed v0.6.0 release](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.6.0#assets). In **Settings → Desktop app**, select **Manage** next to **Extensions**, then choose **Advanced settings → Install Extension** and select the `.mcpb`. When prompted, choose your notebook folder and `xournalpp-wrapper.exe` from the Xournal++ `bin` folder. Desktop extensions can use Claude Desktop's built-in Node.js runtime. For a sample notebook or to install or update the editor plugin, extract the matching v0.6.0 Windows ZIP as well. [Claude Desktop extension guide](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop)
-
-For manual setup with `claude_desktop_config.json`, extract the Windows ZIP, use the full path to your Node.js 22.13+ executable as `command`, and use the same five `args` as in the Codex setup. Restart Claude Desktop after editing the file.
+Follow the [Claude Desktop instructions in the tagged MIT v0.6.0 README](https://github.com/Eugeniouo/xournalpp-mcp/blob/v0.6.0/README.md#claude-desktop). Use the [v0.6.0 MCPB](https://github.com/Eugeniouo/xournalpp-mcp/releases/download/v0.6.0/xournalpp-mcp-0.6.0-win-x64.mcpb) for the extension, or the [v0.6.0 Windows ZIP](https://github.com/Eugeniouo/xournalpp-mcp/releases/download/v0.6.0/xournalpp-mcp-0.6.0-win-x64.zip) for manual `claude_desktop_config.json` registration. For manual registration, use `dist\cli.js` from that ZIP. The same ZIP provides the examples and `install-plugin.ps1`. Use its installer for the editor plugin, including [live editing](https://github.com/Eugeniouo/xournalpp-mcp/blob/v0.6.0/README.md#live-editing-on-windows).
 
 ### Check the connection
 
@@ -94,11 +92,11 @@ In Codex, type `/mcp` to check the connection. In Claude Desktop, open **+ → C
 
 ### Edit open pages
 
-Install the Lua plugin if you want to share an open page or apply edits in Xournal++. In PowerShell, run `.\install-plugin.ps1` from the extracted ZIP folder. You can also copy `plugin\XournalppMcp` into `%LOCALAPPDATA%\xournalpp\plugins`. In Xournal++, open **Plugin → Plugin Manager**, enable **XournalppMcp**, and restart the editor. [Xournal++ plugin guide](https://xournalpp.github.io/guide/plugins/plugins/#plugin-manager)
+Install the Lua plugin if you want to share an open page or apply edits in Xournal++. In PowerShell, run `.\install-plugin.ps1` from the extracted ZIP folder for the release you registered. You can also copy `plugin\XournalppMcp` into `%LOCALAPPDATA%\xournalpp\plugins`. In Xournal++, open **Plugin → Plugin Manager**, enable **XournalppMcp**, and restart the editor. [Xournal++ plugin guide](https://xournalpp.github.io/guide/plugins/plugins/#plugin-manager)
 
 ### Live editing on Windows
 
-Use the official Xournal++ 1.3.8 AMD64 portable editor (with its bundled LuaGObject runtime). Install the plugin from the matching v0.6.1 ZIP with `.\install-plugin.ps1`. Register one existing notebook root and point the client at the portable editor's `xournalpp-wrapper.exe`. Open a saved notebook by its canonical drive-letter path. Request live editing in the client, then approve the displayed file, root and linked PDF path if present in **Plugin → Xournal++ MCP: Start live editing**. The local session stays active until Stop or client disconnection. See [Using a live session](#using-a-live-session) and [bridge path requirements](docs/editor-session.md#windows-setup).
+Use the official Xournal++ 1.3.8 AMD64 portable editor (with its bundled LuaGObject runtime). Run `.\install-plugin.ps1` from the Windows ZIP for the same release as the registered MCP server or bundle. Register one existing notebook root and point the client at the portable editor's `xournalpp-wrapper.exe`. Open a saved notebook by its canonical drive-letter path. Request live editing in the client, then approve the displayed file, root and linked PDF path if present in **Plugin → Xournal++ MCP: Start live editing**. The local session stays active until Stop or client disconnection. See [Using a live session](#using-a-live-session) and [bridge path requirements](docs/editor-session.md#windows-setup).
 
 ### Optional build from source
 
@@ -110,7 +108,7 @@ npm.cmd run build
 .\scripts\install-plugin.ps1
 ```
 
-In Xournal++ enable the plugin if needed and restart the editor. Use the client setup above with `dist\cli.js` and your notebook folder from the checkout. For Claude Desktop, use the manual JSON setup with those paths. Restart the client after updating its settings.
+In Xournal++ enable the plugin if needed and restart the editor. Use the Codex setup above with `dist\cli.js` and your notebook folder from the checkout. Restart the client after updating its settings.
 
 ## Install on Linux
 
@@ -118,13 +116,15 @@ For x86-64 Linux with glibc, install x64 Node.js **22.13 or newer** and Xournal+
 
 Debian 13 (trixie) ships Node.js 20.19.x. Follow [the user-local Node.js LTS setup](#use-a-user-local-nodejs-lts) before running the installer on a stock Debian 13 system.
 
-1. Open [GitHub Releases](https://github.com/Eugeniouo/xournalpp-mcp/releases). Under **Assets**, download `xournalpp-mcp-<version>-linux-x64.tar.gz` and its matching `.tar.gz.sha256` into an empty folder. Public release downloads work without signing in. The Linux archive starts with v0.3.1. For pre-release testing, signed-in reviewers can download the temporary artifacts from [CI runs](https://github.com/Eugeniouo/xournalpp-mcp/actions/workflows/release.yml).
+For Claude Code, follow the [tagged MIT v0.6.0 Linux instructions](https://github.com/Eugeniouo/xournalpp-mcp/blob/v0.6.0/README.md#install-on-linux) with the [v0.6.0 Linux archive](https://github.com/Eugeniouo/xournalpp-mcp/releases/download/v0.6.0/xournalpp-mcp-0.6.0-linux-x64.tar.gz) and its [checksum](https://github.com/Eugeniouo/xournalpp-mcp/releases/download/v0.6.0/xournalpp-mcp-0.6.0-linux-x64.tar.gz.sha256). That archive includes the matching examples and plugin.
+
+1. For Codex, download the v0.6.1 Linux archive and matching checksum from the [v0.6.1 assets](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.6.1#assets) into an empty folder.
 2. From the folder containing the two downloaded files, run:
 
    ```bash
-   sha256sum -c xournalpp-mcp-*-linux-x64.tar.gz.sha256
-   tar -xzf xournalpp-mcp-*-linux-x64.tar.gz
-   cd xournalpp-mcp-*-linux-x64/
+   sha256sum -c xournalpp-mcp-0.6.1-linux-x64.tar.gz.sha256
+   tar -xzf xournalpp-mcp-0.6.1-linux-x64.tar.gz
+   cd xournalpp-mcp-0.6.1-linux-x64/
    ./install.sh
    ```
 
@@ -133,10 +133,10 @@ Debian 13 (trixie) ships Node.js 20.19.x. Follow [the user-local Node.js LTS set
    ```bash
    notes=$(mktemp -d "$HOME/xournalpp-demo.XXXXXXXX")
    cp app/examples/circuits.xopp "$notes/"
-   ./install.sh --client claude --root "$notes" --plugin
+   ./install.sh --client codex --root "$notes" --plugin
    ```
 
-   Use `--client codex` for Codex. For an AppImage outside PATH, set `XOURNALPP_EXECUTABLE` to its absolute executable path first. Run the printed registration command in Bash from your client project and check `claude mcp get xournalpp` or `codex mcp get xournalpp`. For an existing registration, inspect it first and preserve any custom roots and bridge settings when updating its server path. Ask the connected client to show page 1 of `circuits.xopp`.
+   For an AppImage outside PATH, set `XOURNALPP_EXECUTABLE` to its absolute executable path first. Run the printed registration command in Bash from your client project and check `codex mcp get xournalpp`. For an existing registration, inspect it first and preserve any custom roots and bridge settings when updating its server path. Ask the connected client to show page 1 of `circuits.xopp`.
 
 4. For manual editing, enable **XournalppMcp** in **Plugin → Plugin Manager**, restart Xournal++, open the scratch notebook and choose **Share current page**. The client can now prepare a preview for you to confirm in the editor. Omit `--plugin` for notebook-only use.
 
@@ -168,7 +168,9 @@ After the checksum passes and `node --version` shows the LTS version, run `./ins
 
 ## Linux source setup
 
-Use Node.js 22.13 or newer, npm, Git and Xournal++ with its native renderer. Choose Codex CLI or Claude Code below for a fresh registration. If you already have an `xournalpp` registration, inspect it with `codex mcp get xournalpp` or `claude mcp get xournalpp` and keep your existing notebook roots and bridge settings.
+Use Node.js 22.13 or newer, npm, Git and Xournal++ with its native renderer. For Codex, follow the steps below. If you already have an `xournalpp` registration, inspect it with `codex mcp get xournalpp` and keep your existing notebook roots and bridge settings.
+
+For Claude Code from source, clone with `git clone --branch v0.6.0 https://github.com/Eugeniouo/xournalpp-mcp.git`, then build and register from that checkout using the [tagged v0.6.0 source instructions](https://github.com/Eugeniouo/xournalpp-mcp/blob/v0.6.0/README.md#linux-source-setup).
 
 ```sh
 git clone https://github.com/Eugeniouo/xournalpp-mcp.git
@@ -180,7 +182,7 @@ notes="$PWD/examples"
 bridge="${XOURNALPP_MCP_BRIDGE:-${XDG_STATE_HOME:-$HOME/.local/state}/xournalpp-mcp}"
 ```
 
-The default root contains only public examples. To use your own notebooks, set `notes="/absolute/path/to/My Notebooks"` to one existing directory before registering. Run the commands for your client from the checkout in the same shell.
+The default root contains only public examples. To use your own notebooks, set `notes="/absolute/path/to/My Notebooks"` to one existing directory before registering. Run the Codex commands from the checkout in the same shell.
 
 **Codex CLI**
 
@@ -192,16 +194,6 @@ node scripts/check-codex-tools.mjs
 
 The check lists three write tools.
 
-**Claude Code**
-
-```sh
-claude mcp add --scope local --env "XOURNALPP_MCP_BRIDGE=$bridge" --transport stdio xournalpp -- \
-  "$(command -v node)" "$PWD/dist/cli.js" --root "$notes" --xournal "$renderer"
-claude mcp get xournalpp
-```
-
-Claude Code 2.1.341 reported `Connected` without signing in. This check covered registration and the local STDIO connection. Authenticated chat tool calls were outside this check. Local scope makes the registration private to this project. [Official Claude Code STDIO guide](https://code.claude.com/docs/en/mcp#option-3-add-a-local-stdio-server)
-
 With the examples root selected, open a fresh client session and ask “Find `circuits.xopp` and show me page 1.” The public example has a sentence about Kirchhoff’s current law and a blue stroke. Keep the checkout at the registered path.
 
 For live editing, run `scripts/install-plugin.sh --dry-run` to see the destination, then `scripts/install-plugin.sh` as your normal user. The helper copies the two plugin files to `${XDG_CONFIG_HOME:-$HOME/.config}/xournalpp/plugins/XournalppMcp/`. An identical installation can be reused. For a conflict, review and move the existing plugin directory aside before retrying. Enable **XournalppMcp** in **Plugin → Plugin Manager** and restart Xournal++. [Xournal++ plugin guide](https://xournalpp.github.io/guide/plugins/plugins/#installation-folder) · [File locations](https://xournalpp.github.io/guide/file-locations/)
@@ -212,14 +204,16 @@ Open a saved scratch copy of `circuits.xopp`. Choose **Plugin → Xournal++ MCP:
 
 ### Live editing on Linux
 
+For Claude Code, use the v0.6.0 archive and follow its [tagged Flatpak setup](https://github.com/Eugeniouo/xournalpp-mcp/blob/v0.6.0/README.md#live-editing-on-linux).
+
 The v0.6.1 Linux archive can use the official Xournal++ Flatpak, which includes LuaGObject for its own Lua runtime. The installer still needs x64 Node.js 22.13 or newer. On stock Debian 13, follow [the user-local Node.js LTS setup](#use-a-user-local-nodejs-lts) first. With Flathub configured, run the following from the extracted Linux archive, using one existing notebook directory:
 
 ```bash
 flatpak install --user flathub com.github.xournalpp.xournalpp
-./install.sh --flatpak --client claude --root "$HOME/Notes"
+./install.sh --flatpak --client codex --root "$HOME/Notes"
 ```
 
-Use `--client codex` for Codex. Run the printed registration in your client project, then restart the editor and open a saved notebook from that directory in the **Flatpak**. Ask the client to start live editing the file. Choose **Plugin → Xournal++ MCP: Start live editing** and approve the displayed file, root and linked PDF path if present. The plugin starts enabled on a fresh install. If you previously disabled it, enable it in Plugin Manager. Choose a notebook directory visible at the same path on the host and in the editor, such as `$HOME/Notes`. The installer checks directory identity and uses the Flatpak desktop profile. With an existing registration, preserve your chosen root and use the printed bridge, renderer and temporary directory. [Official Flatpak installation](https://xournalpp.github.io/installation/linux/) · [Flathub package manifest](https://github.com/flathub/com.github.xournalpp.xournalpp/blob/8b53b53f33d42e074bed5965b68de13cfb543ff3/com.github.xournalpp.xournalpp.yaml)
+Run the printed registration in your client project, then restart the editor and open a saved notebook from that directory in the **Flatpak**. Ask the client to start live editing the file. Choose **Plugin → Xournal++ MCP: Start live editing** and approve the displayed file, root and linked PDF path if present. The plugin starts enabled on a fresh install. If you previously disabled it, enable it in Plugin Manager. Choose a notebook directory visible at the same path on the host and in the editor, such as `$HOME/Notes`. The installer checks directory identity and uses the Flatpak desktop profile. With an existing registration, preserve your chosen root and use the printed bridge, renderer and temporary directory. [Official Flatpak installation](https://xournalpp.github.io/installation/linux/) · [Flathub package manifest](https://github.com/flathub/com.github.xournalpp.xournalpp/blob/8b53b53f33d42e074bed5965b68de13cfb543ff3/com.github.xournalpp.xournalpp.yaml)
 
 For a native editor with LuaGObject already installed for its Lua ABI, use the existing `--plugin` installer. **Live editing status** in the plugin checks the binding inside the editor process.
 
