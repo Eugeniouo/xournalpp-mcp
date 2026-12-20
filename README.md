@@ -2,13 +2,17 @@
 
 [![CI](https://github.com/Eugeniouo/xournalpp-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/Eugeniouo/xournalpp-mcp/actions/workflows/ci.yml)
 [![Prerelease](https://img.shields.io/github/v/release/Eugeniouo/xournalpp-mcp?include_prereleases&label=prerelease)](https://github.com/Eugeniouo/xournalpp-mcp/releases)
-[![MIT](https://img.shields.io/badge/license-MIT-163c68)](LICENSE)
+[![MITNC-1.0](https://img.shields.io/badge/license-MITNC--1.0-163c68)](LICENSE)
 
-An open-source Model Context Protocol (MCP) server for [Xournal++](https://github.com/xournalpp/xournalpp), the handwritten note-taking and PDF annotation app. Create editable `.xopp` notebooks, read handwritten pages, and add native pen strokes, text, diagrams, or full pages from an AI chat. Designed for local MCP clients such as Codex and Claude Desktop. Use the Windows x64 package or the [Linux x64 archive](#install-on-linux).
+A source-available Model Context Protocol (MCP) server for [Xournal++](https://github.com/xournalpp/xournalpp), the handwritten note-taking and PDF annotation app. Create editable `.xopp` notebooks, read handwritten pages, and add native pen strokes, text, diagrams, or full pages from an AI chat. Designed for local MCP clients such as Codex and Claude Desktop. Use the Windows x64 package or the [Linux x64 archive](#install-on-linux).
 
 Unlike a generated screenshot, native notes remain editable in Xournal++: select individual strokes, change layers, and undo applied drawings. Use it for lecture notes, annotated diagrams, mathematics, and creative sketchbooks.
 
 [Install on Linux](#install-on-linux) · [Install on Windows](#install-on-windows) · [Use a browser chat manually](#use-a-browser-chat-manually) · [Google CLI setup](#google-cli-setup) · [Release downloads](https://github.com/Eugeniouo/xournalpp-mcp/releases) · [Reproduce the examples](examples/README.md) · [Browse on Glama](https://glama.ai/mcp/servers/Eugeniouo/xournalpp-mcp)
+
+## License
+
+Current project-owned source is available under [MITNC-1.0](LICENSE), a custom source-available license. Published versions through [v0.6.0](https://github.com/Eugeniouo/xournalpp-mcp/blob/v0.6.0/LICENSE) remain under MIT; their tags and installers are unchanged. Third-party materials and bundled dependencies retain their own licenses.
 
 ## Release downloads
 
@@ -289,6 +293,6 @@ npm run check
 npm test
 ```
 
-[Architecture](docs/architecture.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
+[Architecture](docs/architecture.md) · [Contributing](CONTRIBUTING.md) · [MITNC-1.0](LICENSE)
 
 An independent project for the official Xournal++ editor.
