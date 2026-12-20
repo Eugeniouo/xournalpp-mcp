@@ -16,7 +16,7 @@ Current project-owned source is available under [MITNC-1.0](LICENSE), a custom s
 
 ## Release downloads
 
-Published installers are listed on [GitHub Releases](https://github.com/Eugeniouo/xournalpp-mcp/releases). Download the Windows ZIP, MCPB or Linux archive from the [v0.6.0 prerelease assets](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.6.0#assets). The [v0.5.0 downloads](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.5.0) and [v0.4.0 downloads](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.4.0) remain available.
+Download the Windows ZIP, MCPB or Linux archive from the [v0.6.1 prerelease assets](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.6.1#assets). The [v0.6.0 prerelease assets](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.6.0#assets) remain available under MIT.
 
 ## Editable example
 
@@ -32,15 +32,15 @@ The page has 1,230 native pen strokes across five named layers. The lettering tr
 
 Choose [Xournal++ 1.3.8 for Windows x64](https://xournalpp.github.io/installation/windows/). For local live editing, use the official AMD64 portable editor. For standard notebook tools and manual editing, the EXE installer is also available. The server runs locally over STDIO, so use a desktop client on the same PC.
 
-The v0.6.0 Windows ZIP and MCPB support local live editing of saved notebooks with the official Xournal++ 1.3.8 AMD64 portable editor, as well as editor-confirmed drawings and full-page insertion. Install the matching Lua plugin from the ZIP. If the helper reports a conflict, review the existing plugin and move its directory aside before installing. Restart Xournal++ and follow [Live editing on Windows](#live-editing-on-windows).
+The v0.6.1 Windows ZIP and MCPB support local live editing of saved notebooks with the official Xournal++ 1.3.8 AMD64 portable editor, as well as editor-confirmed drawings and full-page insertion. Install the matching Lua plugin from the ZIP. If the helper reports a conflict, review the existing plugin and move its directory aside before installing. Restart Xournal++ and follow [Live editing on Windows](#live-editing-on-windows).
 
 ### Codex in the ChatGPT desktop app
 
-Install [Node.js 22.13 or newer](https://nodejs.org/en/download). Download `xournalpp-mcp-0.6.0-win-x64.zip` from the [release downloads](#release-downloads) and extract it to a folder you can keep.
+Install [Node.js 22.13 or newer](https://nodejs.org/en/download). Download `xournalpp-mcp-0.6.1-win-x64.zip` from the [release downloads](#release-downloads) and extract it to a folder you can keep.
 
 **Ask Codex to set it up.** Use this prompt in a local Windows Codex session with terminal access and permission to install files and update MCP settings.
 
-> Set up Xournal++ MCP on this Windows PC using this README. Use the v0.6.0 Windows ZIP and its examples folder. Check for Xournal++ and Node.js, register the server, and verify that Codex can list its tools. Tell me which app steps are left.
+> Set up Xournal++ MCP on this Windows PC using this README. Use the v0.6.1 Windows ZIP and its examples folder. Check for Xournal++ and Node.js, register the server, and verify that Codex can list its tools. Tell me which app steps are left.
 
 If you want to edit open pages, also ask Codex to copy the Lua plugin. Enable it in Xournal++ and restart the editor.
 
@@ -84,7 +84,7 @@ The helper registers exactly one notebook root. An explicit folder replaces the 
 
 ### Claude Desktop
 
-Download `xournalpp-mcp-0.6.0-win-x64.mcpb` from the [release downloads](#release-downloads). In **Settings → Desktop app**, select **Manage** next to **Extensions**, then choose **Advanced settings → Install Extension** and select the `.mcpb`. When prompted, choose your notebook folder and `xournalpp-wrapper.exe` from the Xournal++ `bin` folder. Desktop extensions can use Claude Desktop's built-in Node.js runtime. For a sample notebook or to install or update the editor plugin, extract the matching v0.6.0 Windows ZIP as well. [Claude Desktop extension guide](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop)
+Download `xournalpp-mcp-0.6.0-win-x64.mcpb` from the [MIT-licensed v0.6.0 release](https://github.com/Eugeniouo/xournalpp-mcp/releases/tag/v0.6.0#assets). In **Settings → Desktop app**, select **Manage** next to **Extensions**, then choose **Advanced settings → Install Extension** and select the `.mcpb`. When prompted, choose your notebook folder and `xournalpp-wrapper.exe` from the Xournal++ `bin` folder. Desktop extensions can use Claude Desktop's built-in Node.js runtime. For a sample notebook or to install or update the editor plugin, extract the matching v0.6.0 Windows ZIP as well. [Claude Desktop extension guide](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop)
 
 For manual setup with `claude_desktop_config.json`, extract the Windows ZIP, use the full path to your Node.js 22.13+ executable as `command`, and use the same five `args` as in the Codex setup. Restart Claude Desktop after editing the file.
 
@@ -98,7 +98,7 @@ Install the Lua plugin if you want to share an open page or apply edits in Xourn
 
 ### Live editing on Windows
 
-Use the official Xournal++ 1.3.8 AMD64 portable editor (with its bundled LuaGObject runtime). Install the plugin from the matching v0.6.0 ZIP with `.\install-plugin.ps1`. Register one existing notebook root and point the client at the portable editor's `xournalpp-wrapper.exe`. Open a saved notebook by its canonical drive-letter path. Request live editing in the client, then approve the displayed file, root and linked PDF path if present in **Plugin → Xournal++ MCP: Start live editing**. The local session stays active until Stop or client disconnection. See [Using a live session](#using-a-live-session) and [bridge path requirements](docs/editor-session.md#windows-setup).
+Use the official Xournal++ 1.3.8 AMD64 portable editor (with its bundled LuaGObject runtime). Install the plugin from the matching v0.6.1 ZIP with `.\install-plugin.ps1`. Register one existing notebook root and point the client at the portable editor's `xournalpp-wrapper.exe`. Open a saved notebook by its canonical drive-letter path. Request live editing in the client, then approve the displayed file, root and linked PDF path if present in **Plugin → Xournal++ MCP: Start live editing**. The local session stays active until Stop or client disconnection. See [Using a live session](#using-a-live-session) and [bridge path requirements](docs/editor-session.md#windows-setup).
 
 ### Optional build from source
 
@@ -212,7 +212,7 @@ Open a saved scratch copy of `circuits.xopp`. Choose **Plugin → Xournal++ MCP:
 
 ### Live editing on Linux
 
-The v0.6.0 Linux archive can use the official Xournal++ Flatpak, which includes LuaGObject for its own Lua runtime. The installer still needs x64 Node.js 22.13 or newer. On stock Debian 13, follow [the user-local Node.js LTS setup](#use-a-user-local-nodejs-lts) first. With Flathub configured, run the following from the extracted Linux archive, using one existing notebook directory:
+The v0.6.1 Linux archive can use the official Xournal++ Flatpak, which includes LuaGObject for its own Lua runtime. The installer still needs x64 Node.js 22.13 or newer. On stock Debian 13, follow [the user-local Node.js LTS setup](#use-a-user-local-nodejs-lts) first. With Flathub configured, run the following from the extracted Linux archive, using one existing notebook directory:
 
 ```bash
 flatpak install --user flathub com.github.xournalpp.xournalpp
@@ -231,9 +231,9 @@ Without LuaGObject, **Apply drawing and share updated page** combines acceptance
 
 ## Use a browser chat manually
 
-For direct connections, see the [browser account requirements and source-only Linux/X11 experiment](docs/browser-connectors.md). The v0.6.0 installers provide the manual browser workflow below.
+For direct connections, see the [browser account requirements and source-only Linux/X11 experiment](docs/browser-connectors.md). The v0.6.1 installers provide the manual browser workflow below.
 
-The v0.6.0 Windows ZIP and Linux archive include a local handoff helper for chats that accept images. Install and enable the XournalppMcp plugin (Linux: `./install.sh --plugin`; Windows: `.\install-plugin.ps1`), then restart Xournal++. From the folder containing `dist` (the installed version directory on Linux, the extracted ZIP on Windows), run:
+The v0.6.1 Windows ZIP and Linux archive include a local handoff helper for chats that accept images. Install and enable the XournalppMcp plugin (Linux: `./install.sh --plugin`; Windows: `.\install-plugin.ps1`), then restart Xournal++. From the folder containing `dist` (the installed version directory on Linux, the extracted ZIP on Windows), run:
 
 1. Run `node dist/handoff.js init` once. Open a saved notebook, select the page and choose **Plugin → Xournal++ MCP: Share current page**.
 2. Run `node dist/handoff.js export "scratch"`, replacing `scratch` with an existing private folder. Open the capture folder printed by the command. Review **page.png**, manually attach that image to your chosen chat, and paste **prompt.txt** together with your question.
