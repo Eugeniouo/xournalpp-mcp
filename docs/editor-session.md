@@ -20,7 +20,7 @@ For native Debian trixie, the amd64 package index provides lua-lgi, a distinct b
 
 ### Windows setup
 
-Use the MCP server and plugin from the same build. Extract its Windows x64 ZIP, run `.\install-plugin.ps1` and enable **XournalppMcp** in the official Xournal++ 1.3.8 AMD64 portable editor. Restart the editor, then use the Windows client registration for one saved notebook folder. Use the matching v0.6.1 ZIP and plugin.
+Use the MCP server and plugin from the same build. Extract its Windows x64 ZIP, run `.\install-plugin.ps1` and enable **XournalppMcp** in the official Xournal++ 1.3.8 AMD64 portable editor. Restart the editor, then use the Windows client registration for one saved notebook folder. For the [MIT v0.6.0 Claude Desktop setup](https://github.com/Eugeniouo/xournalpp-mcp/blob/v0.6.0/README.md#claude-desktop), use its matching ZIP and plugin.
 
 Use canonical drive-letter paths for the notebook and its root. The bridge defaults to `%LOCALAPPDATA%\xournalpp-mcp`. Its path must use ASCII characters because the editor's Lua file I/O uses narrow filenames for exchange files. Unicode notebook paths are supported by the editor's separate document and GIO APIs. If the default bridge path contains non-ASCII characters, choose a private local folder with an ASCII path and set `XOURNALPP_MCP_BRIDGE` to the same absolute directory for both processes. Junction or reparse-point components in the authorized notebook path pause the grant. Manual **Share current page** remains a separate workflow.
 
