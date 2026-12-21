@@ -12,6 +12,10 @@ The editor may share and annotate a PDF-backed page using the same live read/dra
 
 Full-page insertion still uses `prepare_insert_page` and **Insert prepared page**. In 1.3.8, `new-page-after` can synchronously copy the current background or insert a paper template, but a PDF or image insertion template opens a chooser and defers the actual insertion. The released Lua API has no setter/getter for that insertion template and no synchronous, explicit plain-page creation call. A timer-driven command cannot safely authorize that delayed mutation or guarantee a click-free page insertion. A future upstream API that creates a page synchronously with explicit dimensions and background and reports its identity would enable a guarded live insertion, using the existing validated native-page draft. The existing manual workflow remains available.
 
+### Move a notebook with an attached PDF
+
+Save and close the notebook in Xournal++, then copy `Notebook.xopp` and `Notebook.xopp.bg.pdf` together to the destination. Keep both filenames and reopen the `.xopp`. The sidecar supplies the background pages, and the annotations remain editable in the notebook. To resume live editing, put both files inside the client's configured notebook root, or configure the new root if the destination is outside it. Stop any old live session, request live editing for the moved notebook, and approve its new notebook and PDF paths in Xournal++. Moving the files requires a fresh approval. Verified with Xournal++ 1.3.8 on Linux/X11 and Xournal++ MCP v0.6.1.
+
 ## Runtime and packaging
 
 For a fresh Linux install, the Flathub manifest packages Xournal++ 1.3.8, Lua 5.4 and LuaGObject 0.10.5 together. The archive's `--flatpak` option installs the plugin in that editor's config directory and prints host-side stdio registration with its bridge and cache. Private native-render staging goes in that cache because the editor has its own /tmp. The helper queries the installed package and uses its existing permissions. See [Linux setup](../README.md#live-editing-on-linux).
