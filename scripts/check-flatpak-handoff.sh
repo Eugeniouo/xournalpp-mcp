@@ -97,8 +97,7 @@ ui "$owner" Plugin 'Xournal++ MCP: Apply drawing' Apply Done
 sha256sum -c "$work/initial.sha"
 ui "$owner" File Save
 for ((attempt=0; attempt<40; attempt++)); do
-  gzip -dc "$notes/A.xopp" > "$work/applied.xml"
-  if grep -q 'Synthetic Flatpak handoff' "$work/applied.xml"; then break; fi
+  if gzip -dc "$notes/A.xopp" > "$work/applied.xml" && grep -q 'Synthetic Flatpak handoff' "$work/applied.xml"; then break; fi
   sleep .2
 done
 grep -E '<text[^>]*x="100" y="350"[^>]*>Synthetic Flatpak handoff</text>' "$work/applied.xml"
@@ -106,15 +105,20 @@ xdotool search --onlyvisible --name 'A\.xopp' windowfocus %@ windowsize %@ 1150 
 xdotool key ctrl+shift+o ctrl+a
 sleep .25
 import -window root "$evidence/selected.png"
-xdotool key Escape
+ui menu-ready "$owner" Edit Cut
+xdotool key Escape Escape
 ui "$owner" Edit 'Undo: Insert elements'
 ui "$owner" File Save
 for ((attempt=0; attempt<40; attempt++)); do
-  gzip -dc "$notes/A.xopp" > "$work/undone.xml"
-  if ! grep -q 'Synthetic Flatpak handoff' "$work/undone.xml"; then break; fi
+  if gzip -dc "$notes/A.xopp" > "$work/undone.xml" && ! grep -q 'Synthetic Flatpak handoff' "$work/undone.xml"; then break; fi
   sleep .2
 done
-! grep -F 'Synthetic Flatpak handoff' "$work/undone.xml"
+if grep -F 'Synthetic Flatpak handoff' "$work/undone.xml"; then
+  echo "Save after Undo still contains the new label" >&2
+  exit 1
+fi
+grep -q '</xournal>' "$work/undone.xml"
+echo 'Saved XOPP XML after Undo has no label'
 grep 'B\.xopp$' "$work/initial.sha" | sha256sum -c -
 ui "$owner" Plugin 'Xournal++ MCP: Share current page' OK
 undone=$(node "$helper" export "$work/scratch")

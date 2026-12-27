@@ -227,7 +227,13 @@ Without LuaGObject, **Apply drawing and share updated page** combines acceptance
 
 For direct connections, see the [browser account requirements and source-only Linux/X11 experiment](docs/browser-connectors.md). The v0.6.1 installers provide the manual browser workflow below.
 
-The v0.6.1 Windows ZIP and Linux archive include a local handoff helper for chats that accept images. Install and enable the XournalppMcp plugin (Linux: `./install.sh --plugin`; Windows: `.\install-plugin.ps1`), then restart Xournal++. From the folder containing `dist` (the installed version directory on Linux, the extracted ZIP on Windows), run:
+The v0.6.1 Windows ZIP and Linux archive include a local handoff helper for chats that accept images. Choose the plugin install that matches your editor.
+
+- **Windows** — run `.\install-plugin.ps1` from the extracted ZIP.
+- **Native Linux editor** — run `./install.sh --plugin` from the extracted Linux archive.
+- **Flathub Xournal++ on Linux** — run `./install.sh --flatpak` from the extracted Linux archive. Copy the absolute path printed after `Flatpak bridge:`. In the host Bash shell where you run the handoff commands, set `export XOURNALPP_MCP_BRIDGE="/absolute/path/from-the-installer"` using that exact path. Use the same value for `init`, `export`, and `import`, including in any new terminal. Keep the saved notebook in a folder the Flatpak editor can already open.
+
+Enable **XournalppMcp** in **Plugin → Plugin Manager** if needed and restart Xournal++. Run the handoff commands from the folder containing `dist`. On Linux this is the installed version directory printed by the installer. On Windows it is the extracted ZIP folder.
 
 1. Run `node dist/handoff.js init` once. Open a saved notebook, select the page and choose **Plugin → Xournal++ MCP: Share current page**.
 2. Run `node dist/handoff.js export "scratch"`, replacing `scratch` with an existing private folder. Open the capture folder printed by the command. Review **page.png**, manually attach that image to your chosen chat, and paste **prompt.txt** together with your question.

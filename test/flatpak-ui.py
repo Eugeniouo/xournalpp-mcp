@@ -91,14 +91,22 @@ def click(editor_id, label, parent_menu=None, dialog=False):
 
 if sys.argv[1] == "identify":
     print(identify(sys.argv[2]))
-elif sys.argv[1] == "menu-absent":
-    editor, menu, label = int(sys.argv[2]), *sys.argv[3:]
+elif sys.argv[1] in ("menu-absent", "menu-ready"):
+    mode, editor, menu, label = sys.argv[1], int(sys.argv[2]), *sys.argv[3:]
     click(editor, menu)
     app = next(a for a in editors() if a.id == editor)
-    entries = [n.name for n in descendants(app) if ready(n)]
-    assert "Plugin Manager" in entries, entries
-    assert label not in entries, entries
-    print(f"{label!r} absent from editor {editor}")
+    if mode == "menu-absent":
+        entries = [n.name for n in descendants(app) if showing(n)]
+        assert "Plugin Manager" in entries, entries
+        assert label not in entries, entries
+        print(f"{label!r} absent from editor {editor}")
+    else:
+        def lookup(apps):
+            match = next((a for a in apps if a.id == editor), None)
+            entries = [n.name for n in descendants(match) if ready(n)] if match else []
+            return (True if label in entries else None), entries
+        wait_for(f"Waiting for enabled {label!r}", lookup)
+        print(f"{label!r} enabled in editor {editor}")
 else:
     editor = int(sys.argv[1])
     menu, item, *confirmation = sys.argv[2:]
