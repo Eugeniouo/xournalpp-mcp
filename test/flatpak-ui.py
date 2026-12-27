@@ -91,6 +91,14 @@ def click(editor_id, label, parent_menu=None, dialog=False):
 
 if sys.argv[1] == "identify":
     print(identify(sys.argv[2]))
+elif sys.argv[1] == "menu-absent":
+    editor, menu, label = int(sys.argv[2]), *sys.argv[3:]
+    click(editor, menu)
+    app = next(a for a in editors() if a.id == editor)
+    entries = [n.name for n in descendants(app) if ready(n)]
+    assert "Plugin Manager" in entries, entries
+    assert label not in entries, entries
+    print(f"{label!r} absent from editor {editor}")
 else:
     editor = int(sys.argv[1])
     menu, item, *confirmation = sys.argv[2:]
