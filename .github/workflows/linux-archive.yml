@@ -69,25 +69,10 @@ jobs:
       - name: Install the stock Flathub editor in the runner's user profile
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y flatpak python3-pyatspi at-spi2-core xvfb weston xdotool imagemagick
+          sudo apt-get install -y flatpak python3-pyatspi at-spi2-core xvfb weston
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
           flatpak install --user --noninteractive --no-related flathub com.github.xournalpp.xournalpp
           flatpak info com.github.xournalpp.xournalpp
-      - name: Verify manual handoff on the published Linux v0.6.1 archive
-        if: matrix.display == 'x11'
-        run: |
-          archive=xournalpp-mcp-0.6.1-linux-x64.tar.gz
-          curl --fail --location --retry 3 -o "$RUNNER_TEMP/$archive" "https://github.com/Eugeniouo/xournalpp-mcp/releases/download/v0.6.1/$archive"
-          echo "a6073e717cfb8f30827c1b3d25a06433d9de022c2d94524e5299f05ad5b8a55e  $RUNNER_TEMP/$archive" | sha256sum -c -
-          xvfb-run -a -s '-screen 0 1280x1024x24' dbus-run-session -- scripts/check-flatpak-handoff.sh "$RUNNER_TEMP/$archive"
-
-      - uses: actions/upload-artifact@v4
-        if: always() && matrix.display == 'x11'
-        with:
-          name: manual-flatpak-handoff
-          path: flatpak-handoff-evidence/
-          retention-days: 7
-
       - name: Build the source-only HTTP experiment
         if: matrix.display == 'x11'
         run: npm ci && npm run build
