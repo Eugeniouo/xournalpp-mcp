@@ -30,33 +30,47 @@ The page has 1,230 native pen strokes across five named layers. The lettering tr
 
 ## Install on Windows
 
-Choose [Xournal++ 1.3.8 for Windows x64](https://xournalpp.github.io/installation/windows/). For local live editing, use the official AMD64 portable editor. For standard notebook tools and manual editing, the EXE installer is also available. The server runs locally over STDIO, so use a desktop client on the same PC.
+For **local live editing**, extract the entire [Xournal++ 1.3.8 AMD64 portable ZIP](https://github.com/xournalpp/xournalpp/releases/download/v1.3.8/xournalpp-1.3.8-windows-portable-AMD64.zip) into a folder you can keep. Open the extracted `xournalpp-1.3.8-windows-portable-AMD64` folder and launch `bin\xournalpp-wrapper.exe` from there. This build includes LuaGObject.
 
-For live editing, editor-confirmed drawings and full-page insertion, install the Lua plugin from the Windows ZIP for the same release as your MCP server or bundle. If the helper reports a conflict, review the existing plugin and move its directory aside before installing. Restart Xournal++ and follow [Live editing on Windows](#live-editing-on-windows).
+For **notebook tools and editor-confirmed manual edits**, you can also use the [Xournal++ 1.3.8 AMD64 EXE installer](https://github.com/xournalpp/xournalpp/releases/download/v1.3.8/xournalpp-1.3.8-windows-setup-AMD64.exe). With the EXE install, use its installed editor folder in the path check below.
+
+Download the **separate Xournal++ MCP Windows x64 ZIP** for your client. Use [xournalpp-mcp-0.6.1-win-x64.zip](https://github.com/Eugeniouo/xournalpp-mcp/releases/download/v0.6.1/xournalpp-mcp-0.6.1-win-x64.zip) for the Codex and Gemini CLI steps below, or the matching ZIP for the [v0.6.0 Claude Desktop setup](#claude-desktop). Extract it separately from the editor. For live or manual edits, install the Lua plugin from the ZIP that matches your registered MCP server or bundle. See [Edit open pages](#edit-open-pages).
+
+### Resolve the Windows editor path
+
+In PowerShell, set `$editorFolder` to the actual editor folder containing `bin`. Run this check before client registration and keep the resolved `$editor` in the same PowerShell session.
+
+```powershell
+$editorFolder = 'C:\Users\Student\Apps\Xournal++ portable\xournalpp-1.3.8-windows-portable-AMD64'
+$wrapper = Join-Path $editorFolder 'bin\xournalpp-wrapper.exe'
+if (-not (Test-Path -LiteralPath $wrapper -PathType Leaf)) {
+    throw "Xournal++ wrapper not found at '$wrapper'. Set `$editorFolder to the editor folder containing bin."
+}
+$editor = (Resolve-Path -LiteralPath $wrapper -ErrorAction Stop).Path
+```
 
 ### Codex in the ChatGPT desktop app
 
-Install [Node.js 22.13 or newer](https://nodejs.org/en/download). Download `xournalpp-mcp-0.6.1-win-x64.zip` from the [release downloads](#release-downloads) and extract it to a folder you can keep.
+Install [Node.js 22.13 or newer](https://nodejs.org/en/download) on the same PC as Xournal++. Use the extracted v0.6.1 MCP ZIP.
 
 **Ask Codex to set it up.** Use this prompt in a local Windows Codex session with terminal access and permission to install files and update MCP settings.
 
-> Set up Xournal++ MCP on this Windows PC using this README. Use the v0.6.1 Windows ZIP and its examples folder. Check for Xournal++ and Node.js, register the server, and verify that Codex can list its tools. Tell me which app steps are left.
+> Set up Xournal++ MCP on this Windows PC using this README. Use the v0.6.1 MCP Windows ZIP and its examples folder. For live editing, register the wrapper from the extracted Xournal++ 1.3.8 AMD64 portable ZIP. Check for Node.js and verify that Codex can list the server tools. Tell me which app steps are left.
 
 If you want to edit open pages, also ask Codex to copy the Lua plugin. Enable it in Xournal++ and restart the editor.
 
-**Set it up yourself.** If the `codex` command is available, run the following in PowerShell from the extracted folder.
+**Set it up yourself.** If the `codex` command is available, run the following from the extracted MCP ZIP in the PowerShell session where you [resolved the editor path](#resolve-the-windows-editor-path).
 
 ```powershell
-$server = (Resolve-Path '.\dist\cli.js').Path
-$notebooks = (Resolve-Path '.\examples').Path
-$editor = 'C:\Program Files\Xournal++\bin\xournalpp-wrapper.exe'
-codex mcp add xournalpp -- (Get-Command node.exe).Source $server --root $notebooks --xournal $editor
+$server = (Resolve-Path -LiteralPath '.\dist\cli.js' -ErrorAction Stop).Path
+$notebooks = (Resolve-Path -LiteralPath '.\examples' -ErrorAction Stop).Path
+codex mcp add xournalpp '--' (Get-Command node.exe).Source $server --root $notebooks --xournal $editor
 codex mcp get xournalpp
 ```
 
-If you installed Xournal++ elsewhere, set `$editor` to the wrapper in its `bin` folder. To use your own notebooks, give `--root` the absolute path to an existing folder. Repeat `--root` for additional folders in notebook-only or manual mode. Live editing requires exactly one configured root.
+To use your own notebooks, give `--root` the absolute path to an existing folder. Repeat `--root` for additional folders in notebook-only or manual mode. Live editing requires exactly one configured root.
 
-You can also configure the server in **Settings → MCP servers → Add server**. Name it `xournalpp`, choose **STDIO** and set the command to the path shown by `(Get-Command node.exe).Source`. Enter the absolute path to `dist\cli.js`, `--root`, your notebook folder, `--xournal`, and the full path to `xournalpp-wrapper.exe` as five separate arguments in that order. Save and select **Restart**. If you used the CLI, restart the desktop app to load the shared configuration. [Codex MCP guide](https://learn.chatgpt.com/docs/extend/mcp?surface=app#connect-codex-to-an-mcp-server)
+You can also configure the server in **Settings → MCP servers → Add server**. Name it `xournalpp`, choose **STDIO** and set the command to the path shown by `(Get-Command node.exe).Source`. Enter the absolute path to `dist\cli.js`, `--root`, your notebook folder, `--xournal`, and the resolved `$editor` path as five separate arguments in that order. Save and select **Restart**. If you used the CLI, restart the desktop app to load the shared configuration. [Codex MCP guide](https://learn.chatgpt.com/docs/extend/mcp?surface=app#connect-codex-to-an-mcp-server)
 
 ### Google CLI setup
 
@@ -68,11 +82,11 @@ Google documents local STDIO MCP for the terminal client `agy`. The desktop app 
 
 Use the legacy steps below only if your Gemini CLI authentication is still supported. Google lists eligible Gemini Code Assist Standard and Enterprise access on a separate retirement schedule, and paid Gemini API or Gemini Enterprise Agent Platform API keys as separate authentication options. Gemini API free-tier compatibility with Gemini CLI after the consumer transition is unverified. [Enterprise schedule](https://docs.cloud.google.com/gemini/docs/codeassist/sunset) · [Google's transition announcement](https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli/) · [Gemini CLI authentication](https://geminicli.com/docs/get-started/authentication/)
 
-1. Install [Gemini CLI](https://geminicli.com/docs/get-started/installation/), Node.js 22.13+ and Xournal++ on the same Windows PC. Extract the [Windows x64 ZIP](#release-downloads) to a permanent folder. The ZIP includes `setup-gemini.mjs`.
-2. Open PowerShell in that folder. Replace the example path below with the absolute path to one existing folder containing the notebooks you want to share. Omit `--root` and its value to try only the bundled examples. If Xournal++ lives elsewhere, pass the quoted path to its `xournalpp-wrapper.exe` after the script name.
+1. Install [Gemini CLI](https://geminicli.com/docs/get-started/installation/), Node.js 22.13+ and Xournal++ on the same Windows PC. Use the extracted v0.6.1 MCP ZIP, which includes `setup-gemini.mjs`.
+2. In the PowerShell session where you [resolved the editor path](#resolve-the-windows-editor-path), change to the extracted MCP ZIP folder. Replace the example notebook path below with the absolute path to one existing folder. Omit `--root` and its value to try only the bundled examples.
 
    ```powershell
-   node .\setup-gemini.mjs --root "C:\Users\Student\Documents\Lecture notes"
+   node .\setup-gemini.mjs "$editor" --root "C:\Users\Student\Documents\Lecture notes"
    cd .\gemini-project
    gemini mcp list
    ```
@@ -84,7 +98,7 @@ The helper registers exactly one notebook root. An explicit folder replaces the 
 
 ### Claude Desktop
 
-Follow the [Claude Desktop instructions in the tagged MIT v0.6.0 README](https://github.com/Eugeniouo/xournalpp-mcp/blob/v0.6.0/README.md#claude-desktop). Use the [v0.6.0 MCPB](https://github.com/Eugeniouo/xournalpp-mcp/releases/download/v0.6.0/xournalpp-mcp-0.6.0-win-x64.mcpb) for the extension, or the [v0.6.0 Windows ZIP](https://github.com/Eugeniouo/xournalpp-mcp/releases/download/v0.6.0/xournalpp-mcp-0.6.0-win-x64.zip) for manual `claude_desktop_config.json` registration. For manual registration, use `dist\cli.js` from that ZIP. The same ZIP provides the examples and `install-plugin.ps1`. Use its installer for the editor plugin, including [live editing](https://github.com/Eugeniouo/xournalpp-mcp/blob/v0.6.0/README.md#live-editing-on-windows).
+Follow the [Claude Desktop instructions in the tagged MIT v0.6.0 README](https://github.com/Eugeniouo/xournalpp-mcp/blob/v0.6.0/README.md#claude-desktop). Use the [v0.6.0 MCPB](https://github.com/Eugeniouo/xournalpp-mcp/releases/download/v0.6.0/xournalpp-mcp-0.6.0-win-x64.mcpb) for the extension, or the [v0.6.0 Windows ZIP](https://github.com/Eugeniouo/xournalpp-mcp/releases/download/v0.6.0/xournalpp-mcp-0.6.0-win-x64.zip) for manual `claude_desktop_config.json` registration. For manual registration, use `dist\cli.js` from that ZIP. In either Claude Desktop setup, use the [resolved editor path](#resolve-the-windows-editor-path) for the executable. For live editing, this is the wrapper in the portable folder. The same ZIP provides the examples and `install-plugin.ps1`. Use its installer for the editor plugin, including [live editing](https://github.com/Eugeniouo/xournalpp-mcp/blob/v0.6.0/README.md#live-editing-on-windows).
 
 ### Check the connection
 
@@ -96,7 +110,7 @@ Install the Lua plugin if you want to share an open page or apply edits in Xourn
 
 ### Live editing on Windows
 
-Use the official Xournal++ 1.3.8 AMD64 portable editor (with its bundled LuaGObject runtime). Run `.\install-plugin.ps1` from the Windows ZIP for the same release as the registered MCP server or bundle. Register one existing notebook root and point the client at the portable editor's `xournalpp-wrapper.exe`. Open a saved notebook by its canonical drive-letter path. Request live editing in the client, then approve the displayed file, root and linked PDF path if present in **Plugin → Xournal++ MCP: Start live editing**. The local session stays active until Stop or client disconnection. See [Using a live session](#using-a-live-session) and [bridge path requirements](docs/editor-session.md#windows-setup).
+Use the [Xournal++ 1.3.8 AMD64 portable editor](#install-on-windows) and the [resolved portable wrapper path](#resolve-the-windows-editor-path). Run `.\install-plugin.ps1` from the Windows ZIP for the same release as the registered MCP server or bundle. Register one existing notebook root and point the client at the portable editor's `xournalpp-wrapper.exe`. Open a saved notebook by its canonical drive-letter path. Request live editing in the client, then approve the displayed file, root and linked PDF path if present in **Plugin → Xournal++ MCP: Start live editing**. The local session stays active until Stop or client disconnection. See [Using a live session](#using-a-live-session) and [bridge path requirements](docs/editor-session.md#windows-setup).
 
 ### Optional build from source
 
