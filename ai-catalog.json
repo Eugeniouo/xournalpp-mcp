@@ -1,0 +1,10 @@
+{
+  "specVersion": "0.9",
+  "entries": [
+    {
+      "identifier": "https://github.com/Eugeniouo/xournalpp-mcp",
+      "type": "application/mcp-server+json",
+      "url": "https://raw.githubusercontent.com/Eugeniouo/xournalpp-mcp/main/server.json"
+    }
+  ]
+}
